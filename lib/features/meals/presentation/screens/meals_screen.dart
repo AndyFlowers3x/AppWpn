@@ -1,0 +1,574 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_app/features/meals/presentation/providers/meals_provider.dart';
+import 'package:nutri_app/shared/models/food_item.dart';
+import 'package:nutri_app/shared/widgets/animations/fade_in_widget.dart';
+
+class MealsScreen extends ConsumerStatefulWidget {
+  const MealsScreen({Key? key}) : super(key: key);
+
+  @override
+  ConsumerState<MealsScreen> createState() => _MealsScreenState();
+}
+
+class _MealsScreenState extends ConsumerState<MealsScreen> {
+  String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _showQuantityDialog(BuildContext context, FoodItem food) {
+    final quantityController = TextEditingController(text: '100');
+    final theme = Theme.of(context);
+    double quantity = 100;
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            // Computed preview values
+            final previewCal = ((food.calories / 100) * quantity).round();
+            final previewP = ((food.protein / 100) * quantity);
+            final previewC = ((food.carbs / 100) * quantity);
+            final previewF = ((food.fat / 100) * quantity);
+
+            return AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.network(
+                      food.imageUrl,
+                      width: 40, height: 40, fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(width: 40, height: 40, color: theme.colorScheme.surface, child: const Icon(Icons.fastfood, size: 20)),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(food.name, style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    )),
+                  ),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Valores por 100g: ${food.calories} kcal',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurface.withOpacity(0.6),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: quantityController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'Cantidad (gramos)',
+                      labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                      suffixText: 'g',
+                      filled: true,
+                      fillColor: theme.colorScheme.surface,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    ),
+                    onChanged: (val) {
+                      setDialogState(() {
+                        quantity = double.tryParse(val) ?? 100;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  // Quick quantity chips
+                  Wrap(
+                    spacing: 8,
+                    children: [50, 100, 150, 200, 250].map((q) {
+                      return ActionChip(
+                        label: Text('${q}g', style: TextStyle(
+                          color: quantity == q.toDouble() ? Colors.white : theme.colorScheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        )),
+                        backgroundColor: quantity == q.toDouble() ? theme.colorScheme.primary : theme.colorScheme.surface,
+                        onPressed: () {
+                          setDialogState(() {
+                            quantity = q.toDouble();
+                            quantityController.text = q.toString();
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 16),
+                  // Preview
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withOpacity(0.05),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      children: [
+                        Text('Vista previa para ${quantity.round()}g', style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onSurface,
+                        )),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            _previewStat('Kcal', '$previewCal', Colors.orange),
+                            _previewStat('Prot', '${previewP.toStringAsFixed(1)}g', Colors.blue),
+                            _previewStat('Carbs', '${previewC.toStringAsFixed(1)}g', Colors.green),
+                            _previewStat('Grasa', '${previewF.toStringAsFixed(1)}g', Colors.red),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text('Cancelar', style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6))),
+                ),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    ref.read(dailyMealsProvider.notifier).addFoodWithQuantity(food, quantity);
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text('✅ ${food.name} (${quantity.round()}g) agregado'),
+                      duration: const Duration(seconds: 2),
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ));
+                  },
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Agregar'),
+                  style: ElevatedButton.styleFrom(
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _previewStat(String label, String value, Color color) {
+    return Column(
+      children: [
+        Text(value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: color)),
+        Text(label, style: TextStyle(fontSize: 10, color: color.withOpacity(0.7))),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final computed = ref.watch(computedProvider);
+    final targets = ref.watch(dailyTargetsProvider);
+    final meals = ref.watch(dailyMealsProvider);
+    final selectedCategory = ref.watch(selectedCategoryProvider);
+    final foodList = ref.watch(filteredFoodListProvider(_searchQuery));
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      body: SafeArea(
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            // --- APP BAR ---
+            SliverAppBar(
+              title: Text('Registro de Comidas', style: theme.textTheme.titleLarge),
+              floating: true,
+              centerTitle: true,
+            ),
+
+            // --- SUMMARY SECTION ---
+            SliverToBoxAdapter(
+              child: FadeInWidget(
+                child: _buildSummarySection(context, computed, targets),
+              ),
+            ),
+
+            // --- TODAY'S LOG SECTION ---
+            SliverToBoxAdapter(
+              child: FadeInWidget(
+                delay: const Duration(milliseconds: 100),
+                child: _buildTodaysLogSection(context, meals),
+              ),
+            ),
+
+            // --- SEARCH AND FILTER SECTION ---
+            SliverToBoxAdapter(
+              child: FadeInWidget(
+                delay: const Duration(milliseconds: 200),
+                child: _buildSearchAndFilter(context, selectedCategory),
+              ),
+            ),
+
+            // --- FOOD DATABASE LIST ---
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              sliver: foodList.isEmpty
+                  ? SliverToBoxAdapter(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(40.0),
+                          child: Column(
+                            children: [
+                              Icon(Icons.search_off_rounded, size: 48, color: theme.colorScheme.onSurface.withOpacity(0.3)),
+                              const SizedBox(height: 12),
+                              Text('No se encontraron alimentos', style: theme.textTheme.bodyMedium),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  : SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final food = foodList[index];
+                          return FadeInWidget(
+                            delay: Duration(milliseconds: 100 + (index * 50).clamp(0, 300)),
+                            child: _buildFoodItemCard(context, food),
+                          );
+                        },
+                        childCount: foodList.length,
+                      ),
+                    ),
+            ),
+            
+            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ==========================================
+  // WIDGETS DE UI
+  // ==========================================
+
+  Widget _buildSummarySection(BuildContext context, ComputedTotals computed, DailyTargets targets) {
+    final theme = Theme.of(context);
+
+    return Card(
+      margin: const EdgeInsets.all(16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Resumen de Hoy', style: theme.textTheme.titleMedium?.copyWith(
+              color: theme.colorScheme.onSurface,
+            )),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                // Calorías circulares
+                SizedBox(
+                  height: 80,
+                  width: 80,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CircularProgressIndicator(
+                        value: (computed.currentCalories / targets.targetCalories).clamp(0.0, 1.0),
+                        strokeWidth: 8,
+                        backgroundColor: theme.colorScheme.surface,
+                        valueColor: AlwaysStoppedAnimation(theme.colorScheme.primary),
+                        strokeCap: StrokeCap.round,
+                      ),
+                      Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text('${computed.currentCalories}', style: theme.textTheme.titleMedium?.copyWith(
+                              color: theme.colorScheme.onSurface,
+                            )),
+                            Text('kcal', style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurface.withOpacity(0.6),
+                            )),
+                          ],
+                        ),
+                      )
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 16),
+                // Macros lineales
+                Expanded(
+                  child: Column(
+                    children: [
+                      _buildMacroLinearBar(context, 'Proteína', computed.currentProtein, targets.targetProtein, Colors.blue),
+                      const SizedBox(height: 8),
+                      _buildMacroLinearBar(context, 'Carbs', computed.currentCarbs, targets.targetCarbs, Colors.green),
+                      const SizedBox(height: 8),
+                      _buildMacroLinearBar(context, 'Grasas', computed.currentFat, targets.targetFat, Colors.orange),
+                    ],
+                  ),
+                )
+              ],
+            )
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMacroLinearBar(BuildContext context, String label, double current, double target, Color color) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.onSurface,
+            )),
+            Text('${current.round()}/${target.round()}g', style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurface.withOpacity(0.7),
+            )),
+          ],
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: (current / target).clamp(0.0, 1.0),
+            backgroundColor: theme.colorScheme.surface,
+            valueColor: AlwaysStoppedAnimation(color),
+            minHeight: 6,
+          ),
+        ),
+      ],
+    );
+  }
+
+
+  Widget _buildTodaysLogSection(BuildContext context, List<ConsumedFood> meals) {
+    final theme = Theme.of(context);
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Registros de Hoy', style: theme.textTheme.titleMedium?.copyWith(
+                color: theme.colorScheme.onSurface,
+              )),
+              Text('${meals.length} items', style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurface.withOpacity(0.6),
+              )),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (meals.isEmpty)
+            _buildEmptyState(context, 'Sin registros hoy')
+          else
+            SizedBox(
+              height: 120,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                itemCount: meals.length,
+                itemBuilder: (context, index) {
+                  final entry = meals[index];
+                  return Container(
+                    width: 130,
+                    margin: const EdgeInsets.only(right: 12),
+                    child: Card(
+                      margin: EdgeInsets.zero,
+                      child: Stack(
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ClipRRect(
+                                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                                child: Image.network(entry.food.imageUrl, height: 50, width: double.infinity, fit: BoxFit.cover,
+                                  errorBuilder: (_,__,___) => Container(height: 50, color: theme.colorScheme.surface, child: Icon(Icons.fastfood, color: theme.colorScheme.onSurface.withOpacity(0.3)))),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.all(6.0),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(entry.food.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: theme.colorScheme.onSurface,
+                                    )),
+                                    Text('${entry.scaledCalories} kcal', style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold)),
+                                    Text('${entry.quantityGrams.round()}g', style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.5), fontSize: 9)),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          Positioned(
+                            top: 4, right: 4,
+                            child: InkWell(
+                              onTap: () => ref.read(dailyMealsProvider.notifier).removeFood(entry),
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(color: theme.colorScheme.surface.withOpacity(0.9), shape: BoxShape.circle),
+                                child: const Icon(Icons.close, size: 14, color: Colors.red),
+                              ),
+                            ),
+                          )
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context, String message) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.colorScheme.onSurface.withOpacity(0.05)),
+      ),
+      child: Text(message, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(
+        color: theme.colorScheme.onSurface.withOpacity(0.5),
+      )),
+    );
+  }
+
+  Widget _buildSearchAndFilter(BuildContext context, String currentCategory) {
+    const categories = ['Todos', 'Frutas', 'Verduras', 'Proteínas', 'Granos', 'Lácteos', 'Snacks', 'Bebidas'];
+    final theme = Theme.of(context);
+    
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Base de Alimentos', style: theme.textTheme.titleMedium?.copyWith(
+            color: theme.colorScheme.onSurface,
+          )),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _searchController,
+            onChanged: (val) => setState(() => _searchQuery = val),
+            decoration: InputDecoration(
+              hintText: 'Buscar alimento...',
+              hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
+              prefixIcon: Icon(Icons.search, size: 20, color: theme.colorScheme.onSurface.withOpacity(0.5)),
+              filled: true,
+              fillColor: theme.colorScheme.surface,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              contentPadding: EdgeInsets.zero,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            child: Row(
+              children: categories.map((cat) {
+                final isSel = cat == currentCategory;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8.0),
+                  child: FilterChip(
+                    label: Text(cat, style: TextStyle(
+                      color: isSel ? Colors.white : theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.w600, fontSize: 13,
+                    )),
+                    selected: isSel,
+                    selectedColor: theme.colorScheme.primary,
+                    checkmarkColor: Colors.white,
+                    backgroundColor: theme.colorScheme.surface,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: isSel ? Colors.transparent : theme.colorScheme.onSurface.withOpacity(0.05))),
+                    onSelected: (_) => ref.read(selectedCategoryProvider.notifier).state = cat,
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFoodItemCard(BuildContext context, FoodItem food) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => _showQuantityDialog(context, food),
+        child: Padding(
+          padding: const EdgeInsets.all(12.0),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(
+                  food.imageUrl,
+                  width: 64, height: 64, fit: BoxFit.cover,
+                  errorBuilder: (_,__,___) => Container(width: 64, height: 64, color: theme.colorScheme.surface, child: Icon(Icons.fastfood, color: theme.colorScheme.onSurface.withOpacity(0.3))),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(food.name, style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: theme.colorScheme.onSurface,
+                    )),
+                    const SizedBox(height: 2),
+                    Text('${food.calories} kcal / 100g', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13)),
+                    const SizedBox(height: 2),
+                    Text(
+                      'P: ${food.protein}g • C: ${food.carbs}g • G: ${food.fat}g',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface.withOpacity(0.6),
+                      ),
+                    )
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.add_rounded, color: theme.colorScheme.primary, size: 24),
+              )
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
