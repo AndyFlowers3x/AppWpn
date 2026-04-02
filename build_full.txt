@@ -1,0 +1,208 @@
+﻿Compiling lib\main.dart for the Web...                          
+flutter : Wasm dry run 
+succeeded. Consider building 
+and testing your application 
+with the `--wasm` flag. See 
+docs for more info: https://d
+ocs.flutter.dev/platform-inte
+gration/web/wasm
+En línea: 1 Carácter: 1
++ flutter build web 
+--no-web-resources-cdn 2>&1 
+| Tee-Object -Variable  ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~
+    + CategoryInfo           
+   : NotSpecified: (Wasm dr  
+  y run su...ration/web/wa   
+ sm:String) [], RemoteExc    
+eption
+    + FullyQualifiedErrorId  
+   : NativeCommandError
+ 
+Use --no-wasm-dry-run to 
+disable these warnings.
+Target dart2js failed: 
+ProcessException: Process 
+exited abnormally with exit 
+code 1:
+lib/features/onboarding/prese
+ntation/screens/onboarding_sc
+reen.dart:163:61:
+Error: The method 'signIn' 
+isn't defined for the type 
+'AuthNotifier'.
+ - 'AuthNotifier' is from 'pa
+ckage:nutri_app/features/auth
+/presentation/providers/auth_
+provider.dart' ('lib/features
+/auth/presentation/providers/
+auth_provider.dart').
+                            r
+ef.read(authProvider.notifier
+).signIn('demo@nutriapp.com',
+ '123456');
+                             
+                             
+  ^^^^^^
+lib/features/onboarding/prese
+ntation/screens/onboarding_sc
+reen.dart:182:61:
+Error: The method 'signIn' 
+isn't defined for the type 
+'AuthNotifier'.
+ - 'AuthNotifier' is from 'pa
+ckage:nutri_app/features/auth
+/presentation/providers/auth_
+provider.dart' ('lib/features
+/auth/presentation/providers/
+auth_provider.dart').
+                            r
+ef.read(authProvider.notifier
+).signIn('google@nutriapp.com
+', 'google');
+                             
+                             
+  ^^^^^^
+Error: Compilation failed.
+  Command: C:\flutter\bin\cac
+he\dart-sdk\bin\dart.exe 
+compile js --platform-binarie
+s=C:\flutter\bin\cache\flutte
+r_web_sdk\kernel 
+--invoker=flutter_tool 
+-Ddart.vm.product=true 
+-DFLUTTER_VERSION=3.41.3 
+-DFLUTTER_CHANNEL=stable -DFL
+UTTER_GIT_URL=https://github.
+com/flutter/flutter.git -DFLU
+TTER_FRAMEWORK_REVISION=48c32
+af034 -DFLUTTER_ENGINE_REVISI
+ON=327ed81450 -DFLUTTER_DART_
+VERSION=3.11.1 
+-DFLUTTER_WEB_USE_SKIA=true -
+DFLUTTER_WEB_USE_SKWASM=false
+ --native-null-assertions 
+--no-source-maps -O4 
+--minify -o C:\xampp\htdocs\a
+pp\.dart_tool\flutter_build\1
+226961a4f6f633c5cfd22bc93172b
+05\app.dill --packages=C:\xam
+pp\htdocs\app\.dart_tool\pack
+age_config.json --cfe-only C:
+\xampp\htdocs\app\.dart_tool\
+flutter_build\1226961a4f6f633
+c5cfd22bc93172b05\main.dart
+#0      
+RunResult.throwException (pac
+kage:flutter_tools/src/base/p
+rocess.dart:153:5)
+#1      
+_DefaultProcessUtils.run (pac
+kage:flutter_tools/src/base/p
+rocess.dart:379:19)
+<asynchronous suspension>
+#2      Dart2JSTarget.build (
+package:flutter_tools/src/bui
+ld_system/targets/web.dart:20
+8:5)
+<asynchronous suspension>
+#3      _BuildInstance._invok
+eInternal (package:flutter_to
+ols/src/build_system/build_sy
+stem.dart:937:9)
+<asynchronous suspension>
+#4      
+Future.wait.<anonymous 
+closure> (dart:async/future.d
+art:546:21)
+<asynchronous suspension>
+#5      
+_BuildInstance.invokeTarget (
+package:flutter_tools/src/bui
+ld_system/build_system.dart:8
+75:32)
+<asynchronous suspension>
+#6      
+Future.wait.<anonymous 
+closure> (dart:async/future.d
+art:546:21)
+<asynchronous suspension>
+#7      
+_BuildInstance.invokeTarget (
+package:flutter_tools/src/bui
+ld_system/build_system.dart:8
+75:32)
+<asynchronous suspension>
+#8      
+FlutterBuildSystem.build (pac
+kage:flutter_tools/src/build_
+system/build_system.dart:684:
+16)
+<asynchronous suspension>
+#9      WebBuilder.buildWeb (
+package:flutter_tools/src/web
+/compile.dart:107:34)
+<asynchronous suspension>
+#10     
+BuildWebCommand.runCommand (p
+ackage:flutter_tools/src/comm
+ands/build_web.dart:300:5)
+<asynchronous suspension>
+#11     FlutterCommand.run.<a
+nonymous closure> (package:fl
+utter_tools/src/runner/flutte
+r_command.dart:1590:27)
+<asynchronous suspension>
+#12     
+AppContext.run.<anonymous 
+closure> (package:flutter_too
+ls/src/base/context.dart:154:
+19)
+<asynchronous suspension>
+#13     
+CommandRunner.runCommand (pac
+kage:args/command_runner.dart
+:212:13)
+<asynchronous suspension>
+#14     FlutterCommandRunner.
+runCommand.<anonymous 
+closure> (package:flutter_too
+ls/src/runner/flutter_command
+_runner.dart:496:9)
+<asynchronous suspension>
+#15     
+AppContext.run.<anonymous 
+closure> (package:flutter_too
+ls/src/base/context.dart:154:
+19)
+<asynchronous suspension>
+#16     FlutterCommandRunner.
+runCommand (package:flutter_t
+ools/src/runner/flutter_comma
+nd_runner.dart:431:5)
+<asynchronous suspension>
+#17     FlutterCommandRunner.
+run.<anonymous closure> (pack
+age:flutter_tools/src/runner/
+flutter_command_runner.dart:3
+07:33)
+<asynchronous suspension>
+#18     run.<anonymous 
+closure>.<anonymous closure> 
+(package:flutter_tools/runner
+.dart:104:11)
+<asynchronous suspension>
+#19     
+AppContext.run.<anonymous 
+closure> (package:flutter_too
+ls/src/base/context.dart:154:
+19)
+<asynchronous suspension>
+#20     main (package:flutter
+_tools/executable.dart:103:3)
+<asynchronous suspension>
+
+Compiling lib\main.dart for the Web...                             64.3s
+Error: Failed to compile 
+application for the Web.

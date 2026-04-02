@@ -1,0 +1,204 @@
+﻿Analyzing app...                                                
+
+   info - Dangling library doc comment - lib\NUTRITION_USAGE_EXAMPLES.dart:1:1 - dangling_library_doc_comments
+   info - The file name 'NUTRITION_USAGE_EXAMPLES.dart' isn't a lower_case_with_underscores identifier - lib\NUTRITION_USAGE_EXAMPLES.dart:1:1 - file_names
+   info - Dangling library doc comment - lib\NUTRITION_USAGE_EXAMPLES.dart:2:1 - dangling_library_doc_comments
+   info - Dangling library doc comment - lib\NUTRITION_USAGE_EXAMPLES.dart:3:1 - dangling_library_doc_comments
+   info - Dangling library doc comment - lib\NUTRITION_USAGE_EXAMPLES.dart:4:1 - dangling_library_doc_comments
+warning - Unused import: 'package:flutter/material.dart' - lib\core\constants\app_constants.dart:1:8 - unused_import
+warning - Unused import: 'package:nutri_app/shared/nutrition_exports.dart' - lib\core\router\app_router.dart:18:8 - unused_import
+   info - Parameter 'key' could be a super parameter - lib\core\router\app_router.dart:24:9 - use_super_parameters
+   info - 'background' is deprecated and shouldn't be used. Use surface instead. This feature was deprecated after v3.18.0-0.1.pre - lib\core\theme\app_theme.dart:21:9 - deprecated_member_use
+   info - 'background' is deprecated and shouldn't be used. Use surface instead. This feature was deprecated after v3.18.0-0.1.pre - lib\core\theme\app_theme.dart:67:9 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\auth\presentation\screens\login_screen.dart:7:9 - use_super_parameters
+   info - 'background' is deprecated and shouldn't be used. Use surface instead. This feature was deprecated after v3.18.0-0.1.pre - lib\features\auth\presentation\screens\login_screen.dart:12:54 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\auth\presentation\screens\login_screen.dart:28:68 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\dashboard\presentation\screens\dashboard_screen.dart:56:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\presentation\screens\dashboard_screen.dart:126:38 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\presentation\screens\dashboard_screen.dart:231:60 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\presentation\screens\dashboard_screen.dart:249:59 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\presentation\screens\dashboard_screen.dart:266:41 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\presentation\screens\dashboard_screen.dart:317:30 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\presentation\screens\dashboard_screen.dart:345:57 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\presentation\screens\dashboard_screen.dart:396:57 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\food_search\presentation\screens\food_search_screen.dart:7:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\food_search\presentation\screens\food_search_screen.dart:55:74 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\food_search\presentation\screens\food_search_screen.dart:77:78 - deprecated_member_use
+warning - Unused import: '../providers/daily_nutrition_provider.dart' - lib\features\meal_plan\presentation\screens\meal_plan_screen.dart:6:8 - unused_import
+   info - Parameter 'key' could be a super parameter - lib\features\meal_plan\presentation\screens\meal_plan_screen.dart:12:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meal_plan\presentation\screens\meal_plan_screen.dart:119:87 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meal_plan\presentation\screens\meal_plan_screen.dart:126:55 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meal_plan\presentation\screens\meal_plan_screen.dart:140:58 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meal_plan\presentation\screens\meal_plan_screen.dart:232:58 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meal_plan\presentation\screens\meal_plan_screen.dart:238:43 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\meal_plan\presentation\screens\shopping_cart_screen.dart:8:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meal_plan\presentation\screens\shopping_cart_screen.dart:182:110 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meal_plan\presentation\screens\shopping_cart_screen.dart:184:73 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\meal_plan\presentation\widgets\cart_item_card.dart:9:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meal_plan\presentation\widgets\cart_item_card.dart:23:33 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\meal_plan\presentation\widgets\day_plan_widget.dart:11:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meal_plan\presentation\widgets\day_plan_widget.dart:37:57 - deprecated_member_use
+   info - Unnecessary use of 'toList' in a spread - lib\features\meal_plan\presentation\widgets\day_plan_widget.dart:61:14 - unnecessary_to_list_in_spreads
+   info - Unnecessary use of 'toList' in a spread - lib\features\meal_plan\presentation\widgets\day_plan_widget.dart:113:16 - unnecessary_to_list_in_spreads
+   info - Parameter 'key' could be a super parameter - lib\features\meal_plan\presentation\widgets\food_item_card.dart:8:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meal_plan\presentation\widgets\food_item_card.dart:29:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meal_plan\presentation\widgets\food_item_card.dart:93:51 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meal_plan\presentation\widgets\food_item_card.dart:117:22 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\meal_plan\presentation\widgets\generate_plan_modal.dart:9:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\features\meal_plan\presentation\widgets\manual_meal_form.dart:11:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meal_plan\presentation\widgets\manual_meal_form.dart:181:59 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\meal_plan\presentation\widgets\meal_card.dart:8:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meal_plan\presentation\widgets\meal_card.dart:29:45 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meal_plan\presentation\widgets\meal_card.dart:99:22 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\meal_plan\presentation\widgets\quantity_selector_modal.dart:9:9 - use_super_parameters
+   info - Invalid use of a private type in a public API - lib\features\meal_plan\presentation\widgets\quantity_selector_modal.dart:12:3 - library_private_types_in_public_api
+   info - Parameter 'key' could be a super parameter - lib\features\meals\presentation\screens\meals_screen.dart:7:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meals\presentation\screens\meals_screen.dart:112:41 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meals\presentation\screens\meals_screen.dart:234:65 - deprecated_member_use
+   info - Unnecessary use of multiple underscores - lib\features\meals\presentation\screens\meals_screen.dart:244:50 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\features\meals\presentation\screens\meals_screen.dart:244:53 - unnecessary_underscores
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meals\presentation\screens\meals_screen.dart:344:51 - deprecated_member_use
+   info - Unnecessary use of multiple underscores - lib\features\meals\presentation\screens\meals_screen.dart:368:38 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\features\meals\presentation\screens\meals_screen.dart:368:41 - unnecessary_underscores
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\meals\presentation\screens\meals_screen.dart:390:66 - deprecated_member_use
+   info - Unnecessary use of multiple underscores - lib\features\nutrition_tracking\presentation\providers\nutrition_tracking_provider.dart:57:16 - unnecessary_underscores
+   info - Parameter 'key' could be a super parameter - lib\features\nutrition_tracking\presentation\screens\nutrition_dashboard_screen.dart:11:9 - use_super_parameters
+   info - Unnecessary use of multiple underscores - lib\features\nutrition_tracking\presentation\screens\nutrition_dashboard_screen.dart:165:18 - unnecessary_underscores
+warning - Unused import: '../../domain/models/nutrition_models.dart' - lib\features\nutrition_tracking\presentation\widgets\ai_assistant_widget.dart:3:8 - unused_import
+   info - Parameter 'key' could be a super parameter - lib\features\nutrition_tracking\presentation\widgets\ai_assistant_widget.dart:7:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\nutrition_tracking\presentation\widgets\ai_assistant_widget.dart:22:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\nutrition_tracking\presentation\widgets\ai_assistant_widget.dart:74:32 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\nutrition_tracking\presentation\widgets\performance_note.dart:7:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\nutrition_tracking\presentation\widgets\performance_note.dart:40:22 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\nutrition_tracking\presentation\widgets\performance_note.dart:42:41 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\nutrition_tracking\presentation\widgets\performance_note.dart:67:41 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\nutrition_tracking\presentation\widgets\status_card.dart:11:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\nutrition_tracking\presentation\widgets\status_card.dart:30:26 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\nutrition_tracking\presentation\widgets\status_card.dart:45:32 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\nutrition_tracking\presentation\widgets\status_card.dart:97:38 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\progress\presentation\screens\nutrition_goals_setup_screen.dart:8:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\nutrition_goals_setup_screen.dart:119:35 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\nutrition_goals_setup_screen.dart:120:35 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\nutrition_goals_setup_screen.dart:346:29 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\nutrition_goals_setup_screen.dart:347:29 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\progress\presentation\screens\nutrition_goals_setup_screen.dart:496:17 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\progress\presentation\screens\nutrition_goals_setup_screen.dart:516:11 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\progress\presentation\screens\progress_analytics_screen.dart:8:9 - use_super_parameters
+warning - The value of the local variable 'historyAsync' isn't used - lib\features\progress\presentation\screens\progress_analytics_screen.dart:14:11 - unused_local_variable
+warning - The value of 'refresh' should be used - lib\features\progress\presentation\screens\progress_analytics_screen.dart:26:21 - unused_result
+warning - The value of 'refresh' should be used - lib\features\progress\presentation\screens\progress_analytics_screen.dart:27:21 - unused_result
+warning - The value of 'refresh' should be used - lib\features\progress\presentation\screens\progress_analytics_screen.dart:28:21 - unused_result
+  error - The getter 'future' isn't defined for the type 'StateNotifierProvider<HistoricalProgressNotifier, AsyncValue<HistoricalProgress>>' - lib\features\progress\presentation\screens\progress_analytics_screen.dart:28:56 - undefined_getter
+   info - Unnecessary use of multiple underscores - lib\features\progress\presentation\screens\progress_analytics_screen.dart:71:22 - unnecessary_underscores
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_analytics_screen.dart:94:27 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_analytics_screen.dart:95:27 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_analytics_screen.dart:172:36 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_analytics_screen.dart:213:22 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_analytics_screen.dart:215:41 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_analytics_screen.dart:261:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_analytics_screen.dart:261:64 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_analytics_screen.dart:262:34 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_analytics_screen.dart:262:66 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_analytics_screen.dart:341:30 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_analytics_screen.dart:342:30 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_analytics_screen.dart:393:29 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_analytics_screen.dart:394:29 - deprecated_member_use
+   info - Unnecessary use of 'toList' in a spread - lib\features\progress\presentation\screens\progress_analytics_screen.dart:427:16 - unnecessary_to_list_in_spreads
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_analytics_screen.dart:447:29 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_analytics_screen.dart:448:29 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_analytics_screen.dart:490:38 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\progress\presentation\screens\progress_dashboard_screen.dart:11:9 - use_super_parameters
+warning - The value of the local variable 'historyAsync' isn't used - lib\features\progress\presentation\screens\progress_dashboard_screen.dart:20:11 - unused_local_variable
+warning - The value of 'refresh' should be used - lib\features\progress\presentation\screens\progress_dashboard_screen.dart:40:21 - unused_result
+  error - The getter 'future' isn't defined for the type 'StateNotifierProvider<HistoricalProgressNotifier, AsyncValue<HistoricalProgress>>' - lib\features\progress\presentation\screens\progress_dashboard_screen.dart:40:56 - undefined_getter
+warning - The value of 'refresh' should be used - lib\features\progress\presentation\screens\progress_dashboard_screen.dart:41:21 - unused_result
+   info - The 'child' argument should be last in widget constructor invocations - lib\features\progress\presentation\screens\progress_dashboard_screen.dart:77:9 - sort_child_properties_last
+  error - Arguments of a constant creation must be constant expressions - lib\features\progress\presentation\screens\progress_dashboard_screen.dart:341:13 - const_with_non_constant_argument
+  error - The getter 'target' isn't defined for the type 'Icons' - lib\features\progress\presentation\screens\progress_dashboard_screen.dart:341:19 - undefined_getter
+   info - Parameter 'key' could be a super parameter - lib\features\progress\presentation\screens\progress_screen.dart:5:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\screens\progress_screen.dart:71:72 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\progress\presentation\widgets\bot_and_notes.dart:11:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\bot_and_notes.dart:39:27 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\bot_and_notes.dart:40:27 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\bot_and_notes.dart:206:39 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\bot_and_notes.dart:239:29 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\bot_and_notes.dart:241:30 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\bot_and_notes.dart:243:28 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\bot_and_notes.dart:245:28 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\bot_and_notes.dart:247:30 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\bot_and_notes.dart:254:29 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\bot_and_notes.dart:256:30 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\bot_and_notes.dart:258:28 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\bot_and_notes.dart:260:28 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\bot_and_notes.dart:262:30 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\progress\presentation\widgets\bot_and_notes.dart:277:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\bot_and_notes.dart:304:30 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\bot_and_notes.dart:305:31 - deprecated_member_use
+  error - The argument type 'String?' can't be assigned to the parameter type 'String'.  - lib\features\progress\presentation\widgets\bot_and_notes.dart:349:25 - argument_type_not_assignable
+  error - The argument type 'String?' can't be assigned to the parameter type 'String'.  - lib\features\progress\presentation\widgets\bot_and_notes.dart:355:27 - argument_type_not_assignable
+   info - Unnecessary use of 'toList' in a spread - lib\features\progress\presentation\widgets\bot_and_notes.dart:365:18 - unnecessary_to_list_in_spreads
+   info - Parameter 'key' could be a super parameter - lib\features\progress\presentation\widgets\status_cards.dart:15:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\status_cards.dart:49:23 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\status_cards.dart:50:23 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\status_cards.dart:110:42 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\progress\presentation\widgets\status_cards.dart:151:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\status_cards.dart:189:29 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\status_cards.dart:190:29 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\status_cards.dart:236:40 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\status_cards.dart:246:40 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\status_cards.dart:261:48 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\progress\presentation\widgets\status_cards.dart:329:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\status_cards.dart:351:31 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\status_cards.dart:352:31 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\progress\presentation\widgets\status_cards.dart:410:54 - deprecated_member_use
+warning - Unused import: '../../../../core/constants/app_constants.dart' - lib\features\questionnaire\presentation\screens\questionnaire_screen.dart:3:8 - unused_import
+   info - Parameter 'key' could be a super parameter - lib\features\questionnaire\presentation\screens\questionnaire_screen.dart:8:9 - use_super_parameters
+warning - The value of the local variable 'primary' isn't used - lib\features\questionnaire\presentation\screens\questionnaire_screen.dart:297:21 - unused_local_variable
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\questionnaire\presentation\screens\questionnaire_screen.dart:334:39 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\questionnaire\presentation\screens\questionnaire_screen.dart:343:36 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\settings\presentation\screens\settings_screen.dart:7:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\settings\presentation\screens\settings_screen.dart:19:58 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\features\shell\main_shell.dart:8:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\main.dart:17:9 - use_super_parameters
+   info - Unnecessary braces in a string interpolation - lib\shared\models\daily_nutrition_data.dart:125:27 - unnecessary_brace_in_string_interps
+   info - Use 'isEmpty' instead of 'length' to test whether the collection is empty - lib\shared\models\historical_progress.dart:111:10 - prefer_is_empty
+   info - Use 'isEmpty' instead of 'length' to test whether the collection is empty - lib\shared\models\historical_progress.dart:118:10 - prefer_is_empty
+warning - The declaration 'roundToDouble' isn't referenced - lib\shared\models\nutrition_goals.dart:83:10 - unused_element
+warning - The value of the local variable 'weekData' isn't used - lib\shared\services\nutrition\insight_generation_service.dart:63:11 - unused_local_variable
+warning - The value of the local variable 'proteinDiff' isn't used - lib\shared\services\nutrition\insight_generation_service.dart:290:11 - unused_local_variable
+warning - The value of the local variable 'fatDiff' isn't used - lib\shared\services\nutrition\insight_generation_service.dart:292:11 - unused_local_variable
+   info - Unnecessary use of multiple underscores - lib\shared\services\nutrition\nutrition_providers.dart:234:22 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\shared\services\nutrition\nutrition_providers.dart:238:18 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\shared\services\nutrition\nutrition_providers.dart:241:16 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\shared\services\nutrition\nutrition_providers.dart:264:18 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\shared\services\nutrition\nutrition_providers.dart:267:16 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\shared\services\nutrition\nutrition_providers.dart:283:16 - unnecessary_underscores
+warning - The value of the field '_historyBox' isn't used - lib\shared\services\nutrition\nutrition_repository.dart:16:17 - unused_field
+   info - Don't invoke 'print' in production code - lib\shared\services\nutrition\nutrition_repository.dart:31:7 - avoid_print
+warning - Unnecessary cast - lib\shared\services\nutrition\nutrition_repository.dart:55:18 - unnecessary_cast
+warning - Unnecessary cast - lib\shared\services\nutrition\nutrition_repository.dart:85:18 - unnecessary_cast
+warning - Unnecessary cast - lib\shared\services\nutrition\nutrition_repository.dart:105:24 - unnecessary_cast
+warning - Unnecessary cast - lib\shared\services\nutrition\nutrition_repository.dart:127:22 - unnecessary_cast
+   info - Use 'isNotEmpty' instead of 'length' to test whether the collection is empty - lib\shared\services\nutrition\progress_analysis_service.dart:77:42 - prefer_is_empty
+   info - Parameter 'key' could be a super parameter - lib\shared\widgets\macro_ring_chart.dart:13:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\shared\widgets\macro_ring_chart.dart:106:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\shared\widgets\macro_ring_chart.dart:138:36 - deprecated_member_use
+  error - The name 'MyApp' isn't a class - test\widget_test.dart:16:35 - creation_with_non_type
+
+flutter : 184 issues 
+found. (ran in 1.8s)
+En línea: 1 Carácter: 1
++ flutter analyze > 
+analyze_output.txt 2>&1
++ ~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo     
+         : NotSpecifi  
+  ed: (184 issues fo   
+ und. (ran in 1.8s)    
+:String) [], Remot    
+eException
+    + FullyQualifiedEr 
+   rorId : NativeComm  
+  andError
+ 
