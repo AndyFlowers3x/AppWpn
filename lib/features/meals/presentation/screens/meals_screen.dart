@@ -60,12 +60,13 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'Valores por 100g: ${food.calories} kcal',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withOpacity(0.6),
-                    ),
-                  ),
+                 Text(
+  'Valores por 100g: ${food.carbs.toStringAsFixed(1)}g carbs',
+  style: theme.textTheme.bodySmall?.copyWith(
+    color: theme.colorScheme.onSurface.withOpacity(0.6),
+  ),
+),
+
                   const SizedBox(height: 16),
                   TextField(
                     controller: quantityController,
@@ -121,14 +122,15 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                         )),
                         const SizedBox(height: 8),
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            _previewStat('Kcal', '$previewCal', Colors.orange),
-                            _previewStat('Prot', '${previewP.toStringAsFixed(1)}g', Colors.blue),
-                            _previewStat('Carbs', '${previewC.toStringAsFixed(1)}g', Colors.green),
-                            _previewStat('Grasa', '${previewF.toStringAsFixed(1)}g', Colors.red),
-                          ],
-                        ),
+  mainAxisAlignment: MainAxisAlignment.spaceAround,
+  children: [
+    _previewStat('Carbs', '${previewC.toStringAsFixed(1)}g', Colors.green),
+    _previewStat('Prot', '${previewP.toStringAsFixed(1)}g', Colors.blue),
+    _previewStat('Grasa', '${previewF.toStringAsFixed(1)}g', Colors.red),
+    _previewStat('Kcal', '$previewCal', Colors.orange),
+  ],
+),
+
                       ],
                     ),
                   ),
@@ -413,7 +415,15 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                                       fontWeight: FontWeight.bold,
                                       color: theme.colorScheme.onSurface,
                                     )),
-                                    Text('${entry.scaledCalories} kcal', style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold)),
+                                    Text(
+  '${entry.scaledCarbs.toStringAsFixed(1)}g carbs',
+  style: const TextStyle(
+    color: Colors.green,
+    fontSize: 10,
+    fontWeight: FontWeight.bold,
+  ),
+),
+
                                     Text('${entry.quantityGrams.round()}g', style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.5), fontSize: 9)),
                                   ],
                                 ),
@@ -546,7 +556,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                       color: theme.colorScheme.onSurface,
                     )),
                     const SizedBox(height: 2),
-                    Text('${food.calories} kcal / 100g', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13)),
+Text('${food.carbs} g carbs / 100g', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13)),
                     const SizedBox(height: 2),
                     Text(
                       'P: ${food.protein}g • C: ${food.carbs}g • G: ${food.fat}g',

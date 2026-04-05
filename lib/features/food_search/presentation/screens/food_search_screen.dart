@@ -94,9 +94,10 @@ class FoodSearchScreen extends ConsumerWidget {
                                 ),
                                 title: Text(food.name, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
                                 subtitle: Text(
-                                  '${food.calories.toInt()} kcal • ${food.protein.toInt()}g P • ${food.carbs.toInt()}g C',
-                                  style: theme.textTheme.bodySmall,
-                                ),
+  'Carbs: ${food.carbs.toInt()}g • P: ${food.protein.toInt()}g • ${food.calories.toInt()} kcal',
+  style: theme.textTheme.bodySmall,
+),
+
                                 trailing: IconButton(
                                   icon: const Icon(Icons.add_circle_outline, color: Color(0xFF30D158), size: 24),
                                   onPressed: () {

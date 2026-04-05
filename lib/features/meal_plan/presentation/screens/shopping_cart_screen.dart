@@ -191,9 +191,10 @@ class _ShoppingCartScreenState extends ConsumerState<ShoppingCartScreen> with Si
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
+                   _buildMacroInfo('Proteína Acum.', '${nutrition['protein']?.round()} g'),
                   _buildMacroInfo('Calorías Totales', '${nutrition['calories']?.round()} kcal'),
                   Container(width: 1, height: 32, color: Colors.white24),
-                  _buildMacroInfo('Proteína Acum.', '${nutrition['protein']?.round()} g'),
+                 
                 ],
               ),
             ),
