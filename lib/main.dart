@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+// ignore: depend_on_referenced_packages
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
 
@@ -22,13 +23,29 @@ class NutriApp extends ConsumerWidget {
 Widget build(BuildContext context, WidgetRef ref) {
   final router = ref.watch(routerProvider);
 
-  return MaterialApp.router(
-    title: 'NutriApp',
-    debugShowCheckedModeBanner: false,
-    theme: AppTheme.lightTheme,
-    darkTheme: AppTheme.darkTheme,
-    themeMode: ThemeMode.system, // 👈 solución rápida
-    routerConfig: router,
-  );
+  final settings = ref.watch(settingsProvider);
+
+return MaterialApp.router(
+  title: 'NutriApp',
+  debugShowCheckedModeBanner: false,
+  theme: AppTheme.lightTheme,
+  darkTheme: AppTheme.darkTheme,
+  themeMode: settings.themeMode,
+
+  locale: Locale(settings.language.name),
+
+  supportedLocales: const [
+    Locale('es'),
+    Locale('en'),
+  ],
+
+  localizationsDelegates: const [
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+
+  routerConfig: router,
+);
 }
 }

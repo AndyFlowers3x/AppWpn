@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nutri_app/core/constants/app_constants.dart';
+import 'package:nutri_app/core/constants/app_strings.dart';
 import 'package:nutri_app/features/auth/presentation/providers/auth_provider.dart';
+import 'package:nutri_app/features/settings/domain/models/settings_model.dart';
+import 'package:nutri_app/features/settings/presentation/providers/settings_provider.dart';
 import 'package:nutri_app/shared/models/user_profile.dart';
 import 'package:nutri_app/shared/widgets/animations/fade_in_widget.dart';
 import 'package:nutri_app/features/meals/presentation/providers/meals_provider.dart';
@@ -18,6 +21,7 @@ class NutritionCalculator {
   static double getTDEE(UserProfile profile) {
     final bmr = getBMR(profile);
     final act = profile.activityLevel.toLowerCase();
+    
     double multiplier = 1.2; // Sedentario / Bajo
     if (act.contains('medio') || act.contains('moderado')) multiplier = 1.55;
     if (act.contains('alto') || act.contains('activo')) multiplier = 1.725;
@@ -66,10 +70,14 @@ class NutritionCalculator {
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({Key? key}) : super(key: key);
 
+
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final lang = ref.watch(settingsProvider).language;
     final authState = ref.watch(authProvider);
     final user = authState.user;
+    
 
     // *** REACTIVE: Watch the computed totals from meals ***
     final computed = ref.watch(computedProvider);
@@ -86,6 +94,7 @@ class DashboardScreen extends ConsumerWidget {
     final targetProtein = targets.targetProtein;
     final targetCarbs = targets.targetCarbs;
     final targetFat = targets.targetFat;
+    
 
     return Scaffold(
       body: SafeArea(
@@ -94,7 +103,7 @@ class DashboardScreen extends ConsumerWidget {
           slivers: [
             SliverToBoxAdapter(
               child: FadeInWidget(
-                child: _buildHeader(context, user),
+                child: _buildHeader(context, user,lang),
               ),
             ),
             SliverPadding(
@@ -107,19 +116,19 @@ class DashboardScreen extends ConsumerWidget {
                 children: [
                   FadeInWidget(
                     delay: const Duration(milliseconds: 100),
-                    child: _buildCalorieCard(context, computed.currentCalories, targetCalories),
+                    child: _buildCalorieCard(context, computed.currentCalories, targetCalories, lang),
                   ),
                   FadeInWidget(
                     delay: const Duration(milliseconds: 200),
-                    child: _buildProteinCard(context, computed.currentProtein, targetProtein),
+                    child: _buildProteinCard(context, computed.currentProtein, targetProtein, lang),
                   ),
                   FadeInWidget(
                     delay: const Duration(milliseconds: 300),
-                    child: _buildStreakCard(context, streak),
+                    child: _buildStreakCard(context, streak, lang),
                   ),
                   FadeInWidget(
                     delay: const Duration(milliseconds: 400),
-                    child: _buildMealsCard(context, computed.mealCount),
+                    child: _buildMealsCard(context, computed.mealCount,lang),
                   ),
                 ],
               ),
@@ -129,9 +138,9 @@ class DashboardScreen extends ConsumerWidget {
                 delay: const Duration(milliseconds: 500),
                 child: Column(
                   children: [
-                    _buildQuickActions(context),
-                    _buildNutritionalProfile(context, user),
-                    _buildMacrosBreakdown(context, computed, targetProtein, targetCarbs, targetFat),
+                    _buildQuickActions(context,lang),
+                    _buildNutritionalProfile(context, user,lang),
+                    _buildMacrosBreakdown(context, computed, targetProtein, targetCarbs, targetFat, lang),
                     const SizedBox(height: 32),
                   ],
                 ),
@@ -144,11 +153,12 @@ class DashboardScreen extends ConsumerWidget {
   }
 
   // --- HEADER ---
-  Widget _buildHeader(BuildContext context, UserProfile user) {
+  Widget _buildHeader(BuildContext context, UserProfile user, AppLanguage lang) {
     final now = DateTime.now();
-    final months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    final months = AppStrings.dash.months(lang);
     final dateStr = '${now.day} de ${months[now.month - 1]}, ${now.year}';
     final theme = Theme.of(context);
+final firstName = user.name.split(' ').first;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
@@ -177,10 +187,11 @@ class DashboardScreen extends ConsumerWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              
               children: [
                 Text(
-                  '¡Hola, ${user.name.split(' ').first}!',
-                  style: theme.textTheme.titleLarge,
+                  '¡'+AppStrings.dash.greeting(lang, firstName),
+  style: theme.textTheme.titleLarge,
                 ),
                 Text(
                   dateStr,
@@ -211,7 +222,7 @@ class DashboardScreen extends ConsumerWidget {
   }
 
   // --- CARDS (GRID) --- FULLY REACTIVE ---
-  Widget _buildCalorieCard(BuildContext context, int consumed, int target) {
+  Widget _buildCalorieCard(BuildContext context, int consumed, int target, AppLanguage lang) {
     final theme = Theme.of(context);
     final progress = target > 0 ? (consumed / target).clamp(0.0, 1.0) : 0.0;
 
@@ -238,7 +249,7 @@ class DashboardScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Text('Calorías', style: theme.textTheme.bodyMedium?.copyWith(
+          Text(AppStrings.dash.calories(lang), style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurface,
           )),
           Text('$consumed / $target', style: theme.textTheme.titleMedium?.copyWith(
@@ -249,7 +260,7 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildProteinCard(BuildContext context, double consumed, double target) {
+  Widget _buildProteinCard(BuildContext context, double consumed, double target, AppLanguage lang) {
     final theme = Theme.of(context);
     final progress = target > 0 ? (consumed / target).clamp(0.0, 1.0) : 0.0;
 
@@ -276,7 +287,7 @@ class DashboardScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Text('Proteína', style: theme.textTheme.bodyMedium?.copyWith(
+          Text(AppStrings.dash.protein(lang), style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurface,
           )),
           Text('${consumed.round()}g / ${target.round()}g', style: theme.textTheme.titleMedium?.copyWith(
@@ -296,7 +307,7 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildStreakCard(BuildContext context, int streak) {
+  Widget _buildStreakCard(BuildContext context, int streak,AppLanguage lang) {
     final theme = Theme.of(context);
     return _buildBaseCard(
       context,
@@ -309,10 +320,10 @@ class DashboardScreen extends ConsumerWidget {
             child: const Icon(Icons.whatshot_rounded, color: Colors.orange, size: 32),
           ),
           const SizedBox(height: 12),
-          Text('Racha Actual', style: theme.textTheme.bodyMedium?.copyWith(
+          Text(AppStrings.dash.streak(lang), style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurface,
           )),
-          Text('$streak ${streak == 1 ? 'día' : 'días'}', style: theme.textTheme.titleMedium?.copyWith(
+          Text('$streak ${streak == 1 ? AppStrings.dash.day(lang) : AppStrings.dash.days(lang)}', style: theme.textTheme.titleMedium?.copyWith(
             color: theme.colorScheme.onSurface,
           )),
         ],
@@ -320,17 +331,17 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildMealsCard(BuildContext context, int mealCount) {
+  Widget _buildMealsCard(BuildContext context, int mealCount, AppLanguage lang) {
     final theme = Theme.of(context);
     String nextMeal;
     if (mealCount == 0) {
-      nextMeal = 'Sig: Desayuno';
+      nextMeal = AppStrings.dash.nextBreakfast(lang);
     } else if (mealCount < 3) {
-      nextMeal = 'Sig: Almuerzo';
+      nextMeal = AppStrings.dash.nextLunch(lang);
     } else if (mealCount < 5) {
-      nextMeal = 'Sig: Cena';
+      nextMeal = AppStrings.dash.nextDinner(lang);
     } else {
-      nextMeal = '¡Completado!';
+      nextMeal = AppStrings.dash.completed(lang);
     }
 
     return _buildBaseCard(
@@ -344,7 +355,7 @@ class DashboardScreen extends ConsumerWidget {
             child: Icon(Icons.restaurant_menu_rounded, color: theme.colorScheme.primary, size: 32),
           ),
           const SizedBox(height: 12),
-          Text('Registradas', style: theme.textTheme.bodyMedium?.copyWith(
+          Text(AppStrings.dash.meals(lang), style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurface,
           )),
           Text('$mealCount', style: theme.textTheme.titleMedium?.copyWith(
@@ -367,14 +378,14 @@ class DashboardScreen extends ConsumerWidget {
   }
 
   // --- ACCIONES RÁPIDAS ---
-  Widget _buildQuickActions(BuildContext context) {
+  Widget _buildQuickActions(BuildContext context, AppLanguage lang) {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Acciones Rápidas', style: theme.textTheme.titleMedium?.copyWith(
+          Text(AppStrings.dash.quickActions(lang), style: theme.textTheme.titleMedium?.copyWith(
             color: theme.colorScheme.onSurface,
           )),
           const SizedBox(height: 12),
@@ -383,11 +394,11 @@ class DashboardScreen extends ConsumerWidget {
             physics: const BouncingScrollPhysics(),
             child: Row(
               children: [
-                _buildActionItem(context, Icons.add_rounded, 'Registrar', theme.colorScheme.primary, AppConstants.routeMeals),
-                _buildActionItem(context, Icons.calendar_month_rounded, 'Plan', Colors.blue, AppConstants.routeMealPlan),
-                _buildActionItem(context, Icons.search_rounded, 'Buscar', Colors.teal, AppConstants.routeFoodSearch),
-                _buildActionItem(context, Icons.smart_toy_rounded, 'Asistente', Colors.pink, AppConstants.routeAssistant),
-                _buildActionItem(context, Icons.settings_rounded, 'Ajustes', Colors.grey, AppConstants.routeSettings),
+                _buildActionItem(context, Icons.add_rounded, AppStrings.dash.register(lang), theme.colorScheme.primary, AppConstants.routeMeals),
+                _buildActionItem(context, Icons.calendar_month_rounded,AppStrings.dash.plan(lang) , Colors.blue, AppConstants.routeMealPlan),
+                _buildActionItem(context, Icons.search_rounded, AppStrings.dash.search(lang), Colors.teal, AppConstants.routeFoodSearch),
+                _buildActionItem(context, Icons.smart_toy_rounded, AppStrings.dash.assistant(lang), Colors.pink, AppConstants.routeAssistant),
+                _buildActionItem(context, Icons.settings_rounded, AppStrings.settings.title(lang) , Colors.grey, AppConstants.routeSettings),
               ],
             ),
           )
@@ -427,7 +438,7 @@ class DashboardScreen extends ConsumerWidget {
   }
 
   // --- PERFIL NUTRICIONAL ---
-  Widget _buildNutritionalProfile(BuildContext context, UserProfile user) {
+  Widget _buildNutritionalProfile(BuildContext context, UserProfile user, AppLanguage lang) {
     final imc = NutritionCalculator.getIMC(user);
     final classification = NutritionCalculator.getIMCClassification(imc);
     final theme = Theme.of(context);
@@ -437,7 +448,7 @@ class DashboardScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Perfil Nutricional', style: theme.textTheme.titleMedium?.copyWith(
+          Text(AppStrings.dash.nutritionalProfile(lang), style: theme.textTheme.titleMedium?.copyWith(
             color: theme.colorScheme.onSurface,
           )),
           const SizedBox(height: 12),
@@ -450,11 +461,11 @@ class DashboardScreen extends ConsumerWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      _buildProfileStat(context, 'Peso', '${user.weight.round()} kg'),
-                      _buildProfileVerticalDivider(context),
+                      _buildProfileStat(context, AppStrings.profile.weight(lang), '${user.weight.round()} kg'),
+                      _buildProfileVerticalDivider(context,lang),
                       _buildProfileStat(context, 'IMC', imc.toStringAsFixed(1)),
-                      _buildProfileVerticalDivider(context),
-                      _buildProfileStat(context, 'Objetivo', user.goal),
+                      _buildProfileVerticalDivider(context,lang),
+                      _buildProfileStat(context, AppStrings.profile.height(lang), user.goal),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -508,19 +519,19 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildProfileVerticalDivider(BuildContext context) {
+  Widget _buildProfileVerticalDivider(BuildContext context,AppLanguage lang) {
     return Container(height: 32, width: 1, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1));
   }
 
   // --- MACROS --- REACTIVE ---
-  Widget _buildMacrosBreakdown(BuildContext context, ComputedTotals computed, double p, double c, double f) {
+  Widget _buildMacrosBreakdown(BuildContext context, ComputedTotals computed, double p, double c, double f,AppLanguage lang) {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Distribución de Macros', style: theme.textTheme.titleMedium?.copyWith(
+          Text(AppStrings.dash.macros(lang), style: theme.textTheme.titleMedium?.copyWith(
             color: theme.colorScheme.onSurface,
           )),
           const SizedBox(height: 12),
@@ -530,11 +541,11 @@ class DashboardScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  _buildMacroBar(context, 'Proteínas', computed.currentProtein, p, Colors.blueAccent),
+                  _buildMacroBar(context, AppStrings.dash.protein(lang), computed.currentProtein, p, Colors.blueAccent),
                   const SizedBox(height: 12),
-                  _buildMacroBar(context, 'Carbohidratos', computed.currentCarbs, c, Colors.green),
+                  _buildMacroBar(context, AppStrings.dash.carb(lang), computed.currentCarbs, c, Colors.green),
                   const SizedBox(height: 12),
-                  _buildMacroBar(context, 'Grasas', computed.currentFat, f, Colors.orange),
+                  _buildMacroBar(context, AppStrings.dash.fat(lang), computed.currentFat, f, Colors.orange),
                 ],
               ),
             ),

@@ -8,6 +8,8 @@ import 'package:nutri_app/features/dashboard/presentation/screens/dashboard_scre
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:nutri_app/core/constants/app_strings.dart';
+
 
 
 class SettingsScreen extends ConsumerWidget {
@@ -18,13 +20,15 @@ class SettingsScreen extends ConsumerWidget {
     final user = ref.watch(authProvider).user;
     final settings = ref.watch(settingsProvider);
     final theme = Theme.of(context);
+    final lang = settings.language;
+
 
     final imc = user != null ? NutritionCalculator.getIMC(user) : 0.0;
     final imcClass = NutritionCalculator.getIMCClassification(imc);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Ajustes', style: TextStyle(color: theme.colorScheme.onSurface)),
+        title: Text(AppStrings.settings.title(lang), style: TextStyle(color: theme.colorScheme.onSurface)),
       ),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -32,7 +36,7 @@ class SettingsScreen extends ConsumerWidget {
           // ==========================================
           // PROFILE SECTION
           // ==========================================
-          _buildSectionHeader(context, 'PERFIL'),
+          _buildSectionHeader(context, AppStrings.profile.title(lang)),
           _buildSettingsCard(
             context,
             child: Column(
@@ -97,9 +101,9 @@ class SettingsScreen extends ConsumerWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        _buildProfileStat(context, 'Peso', '${user.weight.round()} kg'),
+                        _buildProfileStat(context, AppStrings.profile.weight(lang), '${user.weight.round()} kg'),
                         Container(height: 32, width: 1, color: theme.colorScheme.onSurface.withOpacity(0.1)),
-                        _buildProfileStat(context, 'Altura', '${user.height.round()} cm'),
+                        _buildProfileStat(context, AppStrings.profile.height(lang), '${user.height.round()} cm'),
                         Container(height: 32, width: 1, color: theme.colorScheme.onSurface.withOpacity(0.1)),
                         Column(
                           children: [
@@ -137,7 +141,7 @@ class SettingsScreen extends ConsumerWidget {
           // ==========================================
           // GOALS SECTION
           // ==========================================
-          _buildSectionHeader(context, 'OBJETIVOS'),
+          _buildSectionHeader(context, AppStrings.goals.title(lang)),
           _buildSettingsCard(
             context,
             child: Column(
@@ -145,15 +149,15 @@ class SettingsScreen extends ConsumerWidget {
                 _buildSettingsTile(
                   context,
                   icon: Icons.flag_rounded,
-                  title: 'Objetivo Actual',
-                  subtitle: user?.goal ?? 'No definido',
+                  title: AppStrings.goals.currentGoal(lang),
+                  subtitle: user?.goal ?? AppStrings.general.notDefined(lang),
                   onTap: () => _showGoalDialog(context, ref),
                 ),
                 const Divider(height: 1, indent: 56),
                 _buildSettingsTile(
                   context,
                   icon: Icons.monitor_weight_outlined,
-                  title: 'Actualizar Peso',
+                  title: AppStrings.goals.updateWeight(lang),
                   subtitle: '${user?.weight.round() ?? 0} kg',
                   onTap: () => _showWeightDialog(context, ref),
                 ),
@@ -166,7 +170,7 @@ class SettingsScreen extends ConsumerWidget {
           // ==========================================
           // PREFERENCES SECTION
           // ==========================================
-          _buildSectionHeader(context, 'PREFERENCIAS'),
+          _buildSectionHeader(context, AppStrings.settings.preferences(lang)),
           _buildSettingsCard(
             context,
             child: Column(
@@ -175,7 +179,7 @@ class SettingsScreen extends ConsumerWidget {
                 _buildSettingsTile(
                   context,
                   icon: Icons.language,
-                  title: 'Idioma',
+                  title: AppStrings.settings.language(lang),
                   subtitle: _getLanguageName(settings.language),
                   onTap: () => _showLanguageDialog(context, ref, settings.language),
                 ),
@@ -185,7 +189,7 @@ class SettingsScreen extends ConsumerWidget {
                 _buildSettingsTile(
                   context,
                   icon: Icons.palette_outlined,
-                  title: 'Apariencia',
+                  title: AppStrings.settings.appearance(lang),
                   subtitle: _getThemeName(settings.themeMode),
                   onTap: () => _showThemeDialog(context, ref, settings.themeMode),
                 ),
@@ -195,8 +199,8 @@ class SettingsScreen extends ConsumerWidget {
                 _buildSettingsTile(
                   context,
                   icon: Icons.straighten,
-                  title: 'Unidades de Peso',
-                  subtitle: settings.weightUnit == AppWeightUnit.kg ? 'Kilogramos (kg)' : 'Libras (lb)',
+                  title: AppStrings.settings.weightUnit(lang),
+                  subtitle: settings.weightUnit == AppWeightUnit.kg ? AppStrings.settings.kilograms(lang) : AppStrings.settings.pounds(lang),
                   onTap: () => _showUnitDialog(context, ref, settings.weightUnit),
                 ),
                 const Divider(height: 1, indent: 56),
@@ -204,10 +208,10 @@ class SettingsScreen extends ConsumerWidget {
                 // Notifications Toggle
                 SwitchListTile(
                    secondary: Icon(Icons.notifications_none, color: theme.colorScheme.primary),
-                   title: Text('Notificaciones', style: theme.textTheme.bodyLarge?.copyWith(
+                   title: Text(AppStrings.settings.notifications(lang), style: theme.textTheme.bodyLarge?.copyWith(
                      color: theme.colorScheme.onSurface,
                    )),
-                   subtitle: Text('Alertas y recordatorios', style: TextStyle(
+                   subtitle: Text(AppStrings.settings.alerts(lang), style: TextStyle(
                      color: theme.colorScheme.onSurface.withOpacity(0.6),
                    )),
                    value: settings.notificationsEnabled,
@@ -227,11 +231,11 @@ class SettingsScreen extends ConsumerWidget {
             context,
             child: ListTile(
               leading: const Icon(Icons.workspace_premium_rounded, color: Colors.amber),
-              title: Text('Versión Premium', style: TextStyle(
+              title: Text(AppStrings.settings.premium(lang), style: TextStyle(
                 fontWeight: FontWeight.w600,
                 color: theme.colorScheme.onSurface,
               )),
-              subtitle: Text('Desbloquea funciones avanzadas', style: TextStyle(
+              subtitle: Text(AppStrings.settings.unlock(lang), style: TextStyle(
                 color: theme.colorScheme.onSurface.withOpacity(0.5),
                 fontSize: 12,
               )),
@@ -256,7 +260,7 @@ class SettingsScreen extends ConsumerWidget {
             context,
             child: ListTile(
               leading: const Icon(Icons.logout, color: Colors.redAccent),
-              title: Text('Cerrar Sesión', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600)),
+              title: Text(AppStrings.settings.logout(lang), style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600)),
               onTap: () => _showLogoutDialog(context, ref),
             ),
           ),
