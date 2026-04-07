@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_app/core/utils/food_translator.dart';
+import 'package:nutri_app/features/settings/presentation/providers/settings_provider.dart';
 import '../../domain/models/meal_plan_models.dart';
 import 'quantity_selector_modal.dart';
 
-class FoodItemCard extends StatelessWidget {
+class FoodItemCard extends ConsumerWidget {
   final FoodItemModel food;
 
-  const FoodItemCard({Key? key, required this.food}) : super(key: key);
+  const FoodItemCard({super.key, required this.food});
 
   void _showQuantitySelector(BuildContext context) {
     showModalBottomSheet(
@@ -17,7 +20,8 @@ class FoodItemCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lang = ref.watch(settingsProvider).language;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(12),
@@ -58,7 +62,7 @@ class FoodItemCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  food.name,
+                  FoodTranslator.translate(food.name, lang),
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -69,7 +73,7 @@ class FoodItemCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  food.category,
+  FoodTranslator.translate(food.category, lang),
                   style: TextStyle(
                     fontSize: 12,
                     color: Theme.of(context).primaryColor,

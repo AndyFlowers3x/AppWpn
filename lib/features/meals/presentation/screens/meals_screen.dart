@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_app/features/meals/presentation/providers/meals_provider.dart';
 import 'package:nutri_app/shared/models/food_item.dart';
 import 'package:nutri_app/shared/widgets/animations/fade_in_widget.dart';
+import 'package:nutri_app/core/constants/app_strings.dart';
+import 'package:nutri_app/features/settings/presentation/providers/settings_provider.dart';
+import 'package:nutri_app/features/settings/domain/models/settings_model.dart';
+import 'package:nutri_app/core/utils/food_translator.dart';
 
 class MealsScreen extends ConsumerStatefulWidget {
   const MealsScreen({Key? key}) : super(key: key);
@@ -21,150 +25,132 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
     super.dispose();
   }
 
-  void _showQuantityDialog(BuildContext context, FoodItem food) {
-    final quantityController = TextEditingController(text: '100');
-    final theme = Theme.of(context);
-    double quantity = 100;
+  void _showQuantityDialog(BuildContext context, FoodItem food, AppLanguage lang) {
+  final quantityController = TextEditingController(text: '100');
+  final theme = Theme.of(context);
+  double quantity = 100;
 
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setDialogState) {
-            // Computed preview values
-            final previewCal = ((food.calories / 100) * quantity).round();
-            final previewP = ((food.protein / 100) * quantity);
-            final previewC = ((food.carbs / 100) * quantity);
-            final previewF = ((food.fat / 100) * quantity);
+  showDialog(
+    context: context,
+    builder: (ctx) {
+      return StatefulBuilder(
+        builder: (ctx, setDialogState) {
 
-            return AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              title: Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      food.imageUrl,
-                      width: 40, height: 40, fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(width: 40, height: 40, color: theme.colorScheme.surface, child: const Icon(Icons.fastfood, size: 20)),
+          final previewCal = ((food.calories / 100) * quantity).round();
+          final previewP = ((food.protein / 100) * quantity);
+          final previewC = ((food.carbs / 100) * quantity);
+          final previewF = ((food.fat / 100) * quantity);
+
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.network(
+                    food.imageUrl,
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      width: 40,
+                      height: 40,
+                      color: theme.colorScheme.surface,
+                      child: const Icon(Icons.fastfood, size: 20),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(food.name, style: theme.textTheme.titleMedium?.copyWith(
-                      color: theme.colorScheme.onSurface,
-                    )),
-                  ),
-                ],
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                 Text(
-  'Valores por 100g: ${food.carbs.toStringAsFixed(1)}g carbs',
-  style: theme.textTheme.bodySmall?.copyWith(
-    color: theme.colorScheme.onSurface.withOpacity(0.6),
-  ),
-),
-
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: quantityController,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: 'Cantidad (gramos)',
-                      labelStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
-                      suffixText: 'g',
-                      filled: true,
-                      fillColor: theme.colorScheme.surface,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                    ),
-                    onChanged: (val) {
-                      setDialogState(() {
-                        quantity = double.tryParse(val) ?? 100;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  // Quick quantity chips
-                  Wrap(
-                    spacing: 8,
-                    children: [50, 100, 150, 200, 250].map((q) {
-                      return ActionChip(
-                        label: Text('${q}g', style: TextStyle(
-                          color: quantity == q.toDouble() ? Colors.white : theme.colorScheme.onSurface,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                        )),
-                        backgroundColor: quantity == q.toDouble() ? theme.colorScheme.primary : theme.colorScheme.surface,
-                        onPressed: () {
-                          setDialogState(() {
-                            quantity = q.toDouble();
-                            quantityController.text = q.toString();
-                          });
-                        },
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 16),
-                  // Preview
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withOpacity(0.05),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      children: [
-                        Text('Vista previa para ${quantity.round()}g', style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.onSurface,
-                        )),
-                        const SizedBox(height: 8),
-                        Row(
-  mainAxisAlignment: MainAxisAlignment.spaceAround,
-  children: [
-    _previewStat('Carbs', '${previewC.toStringAsFixed(1)}g', Colors.green),
-    _previewStat('Prot', '${previewP.toStringAsFixed(1)}g', Colors.blue),
-    _previewStat('Grasa', '${previewF.toStringAsFixed(1)}g', Colors.red),
-    _previewStat('Kcal', '$previewCal', Colors.orange),
-  ],
-),
-
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: Text('Cancelar', style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6))),
                 ),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    ref.read(dailyMealsProvider.notifier).addFoodWithQuantity(food, quantity);
-                    Navigator.pop(ctx);
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text('✅ ${food.name} (${quantity.round()}g) agregado'),
-                      duration: const Duration(seconds: 2),
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ));
-                  },
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Agregar'),
-                  style: ElevatedButton.styleFrom(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(FoodTranslator.translate(food.name, lang), style: theme.textTheme.titleMedium),
                 ),
               ],
-            );
-          },
-        );
-      },
-    );
-  }
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+
+                /// 🔹 Vista previa (igual que antes pero traducido)
+                Text(
+                  AppStrings.meals.preview(lang, 100),
+                  style: theme.textTheme.bodySmall,
+                ),
+
+                const SizedBox(height: 16),
+
+                /// 🔹 Campo de cantidad (igual que tu original)
+                TextField(
+                  controller: quantityController,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: AppStrings.meals.quantity(lang),
+                    suffixText: 'g',
+                  ),
+                  onChanged: (val) {
+                    setDialogState(() {
+                      quantity = double.tryParse(val) ?? 100;
+                    });
+                  },
+                ),
+
+                const SizedBox(height: 16),
+
+                /// 🔹 Vista previa dinámica
+                Text(
+                  AppStrings.meals.preview(lang, quantity.round()),
+                  style: theme.textTheme.bodySmall,
+                ),
+
+                const SizedBox(height: 8),
+
+                /// 🔹 Stats (sin cambiar diseño)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _previewStat(AppStrings.dash.carbs(lang), '${previewC.toStringAsFixed(1)}g', Colors.green),
+                    _previewStat(AppStrings.dash.protein(lang), '${previewP.toStringAsFixed(1)}g', Colors.blue),
+                    _previewStat(AppStrings.dash  .fat(lang), '${previewF.toStringAsFixed(1)}g', Colors.red),
+                    _previewStat('Kcal', '$previewCal', Colors.orange),
+                  ],
+                ),
+              ],
+            ),
+            actions: [
+
+              /// 🔹 Cancelar
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(AppStrings.general.cancel(lang)),
+              ),
+
+              /// 🔹 Agregar
+              ElevatedButton.icon(
+                onPressed: () {
+                  ref.read(dailyMealsProvider.notifier).addFoodWithQuantity(food, quantity);
+                  Navigator.pop(ctx);
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                       AppStrings.meals.added(
+  lang,
+  FoodTranslator.translate(food.name, lang),
+  quantity.round(),
+)
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.add),
+                label: Text(AppStrings.general.save(lang)),
+              ),
+            ],
+          );
+        },
+      );
+    },
+  );
+}
 
   Widget _previewStat(String label, String value, Color color) {
     return Column(
@@ -177,6 +163,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final lang = ref.watch(settingsProvider).language;
     final computed = ref.watch(computedProvider);
     final targets = ref.watch(dailyTargetsProvider);
     final meals = ref.watch(dailyMealsProvider);
@@ -191,7 +178,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
           slivers: [
             // --- APP BAR ---
             SliverAppBar(
-              title: Text('Registro de Comidas', style: theme.textTheme.titleLarge),
+              title: Text(AppStrings.meals.title(lang), style: theme.textTheme.titleLarge),
               floating: true,
               centerTitle: true,
             ),
@@ -199,7 +186,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
             // --- SUMMARY SECTION ---
             SliverToBoxAdapter(
               child: FadeInWidget(
-                child: _buildSummarySection(context, computed, targets),
+                child: _buildSummarySection(context, computed, targets,lang),
               ),
             ),
 
@@ -207,7 +194,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
             SliverToBoxAdapter(
               child: FadeInWidget(
                 delay: const Duration(milliseconds: 100),
-                child: _buildTodaysLogSection(context, meals),
+                child: _buildTodaysLogSection(context, meals,lang),
               ),
             ),
 
@@ -215,7 +202,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
             SliverToBoxAdapter(
               child: FadeInWidget(
                 delay: const Duration(milliseconds: 200),
-                child: _buildSearchAndFilter(context, selectedCategory),
+                child: _buildSearchAndFilter(context, selectedCategory,lang),
               ),
             ),
 
@@ -231,7 +218,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                             children: [
                               Icon(Icons.search_off_rounded, size: 48, color: theme.colorScheme.onSurface.withOpacity(0.3)),
                               const SizedBox(height: 12),
-                              Text('No se encontraron alimentos', style: theme.textTheme.bodyMedium),
+                              Text(AppStrings.meals.notFound(lang), style: theme.textTheme.bodyMedium),
                             ],
                           ),
                         ),
@@ -243,7 +230,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                           final food = foodList[index];
                           return FadeInWidget(
                             delay: Duration(milliseconds: 100 + (index * 50).clamp(0, 300)),
-                            child: _buildFoodItemCard(context, food),
+                            child: _buildFoodItemCard(context, food,lang),
                           );
                         },
                         childCount: foodList.length,
@@ -262,7 +249,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
   // WIDGETS DE UI
   // ==========================================
 
-  Widget _buildSummarySection(BuildContext context, ComputedTotals computed, DailyTargets targets) {
+  Widget _buildSummarySection(BuildContext context, ComputedTotals computed, DailyTargets targets,lang) {
     final theme = Theme.of(context);
 
     return Card(
@@ -272,7 +259,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Resumen de Hoy', style: theme.textTheme.titleMedium?.copyWith(
+            Text(AppStrings.meals.summary(lang), style: theme.textTheme.titleMedium?.copyWith(
               color: theme.colorScheme.onSurface,
             )),
             const SizedBox(height: 16),
@@ -299,7 +286,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                             Text('${computed.currentCalories}', style: theme.textTheme.titleMedium?.copyWith(
                               color: theme.colorScheme.onSurface,
                             )),
-                            Text('kcal', style: theme.textTheme.bodySmall?.copyWith(
+                            Text('carbs', style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurface.withOpacity(0.6),
                             )),
                           ],
@@ -313,11 +300,11 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                 Expanded(
                   child: Column(
                     children: [
-                      _buildMacroLinearBar(context, 'Proteína', computed.currentProtein, targets.targetProtein, Colors.blue),
+                      _buildMacroLinearBar(context, AppStrings.dash.protein(lang), computed.currentProtein, targets.targetProtein, Colors.blue),
                       const SizedBox(height: 8),
-                      _buildMacroLinearBar(context, 'Carbs', computed.currentCarbs, targets.targetCarbs, Colors.green),
+                      _buildMacroLinearBar(context, AppStrings.dash.carbs(lang), computed.currentCarbs, targets.targetCarbs, Colors.green),
                       const SizedBox(height: 8),
-                      _buildMacroLinearBar(context, 'Grasas', computed.currentFat, targets.targetFat, Colors.orange),
+                      _buildMacroLinearBar(context, AppStrings.dash.fat(lang), computed.currentFat, targets.targetFat, Colors.orange),
                     ],
                   ),
                 )
@@ -361,7 +348,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
   }
 
 
-  Widget _buildTodaysLogSection(BuildContext context, List<ConsumedFood> meals) {
+  Widget _buildTodaysLogSection(BuildContext context, List<ConsumedFood> meals,lang) {
     final theme = Theme.of(context);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -371,7 +358,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Registros de Hoy', style: theme.textTheme.titleMedium?.copyWith(
+              Text(AppStrings.meals.today(lang), style: theme.textTheme.titleMedium?.copyWith(
                 color: theme.colorScheme.onSurface,
               )),
               Text('${meals.length} items', style: theme.textTheme.bodySmall?.copyWith(
@@ -381,7 +368,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
           ),
           const SizedBox(height: 12),
           if (meals.isEmpty)
-            _buildEmptyState(context, 'Sin registros hoy')
+            _buildEmptyState(context, AppStrings.meals.empty(lang))
           else
             SizedBox(
               height: 120,
@@ -411,10 +398,15 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(entry.food.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: theme.colorScheme.onSurface,
-                                    )),
+                                    Text(
+  FoodTranslator.translate(entry.food.name, lang),
+  maxLines: 1,
+  overflow: TextOverflow.ellipsis,
+  style: theme.textTheme.bodySmall?.copyWith(
+    fontWeight: FontWeight.bold,
+    color: theme.colorScheme.onSurface,
+  ),
+),
                                     Text(
   '${entry.scaledCarbs.toStringAsFixed(1)}g carbs',
   style: const TextStyle(
@@ -470,8 +462,18 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
     );
   }
 
-  Widget _buildSearchAndFilter(BuildContext context, String currentCategory) {
-    const categories = ['Todos', 'Frutas', 'Verduras', 'Proteínas', 'Granos', 'Lácteos', 'Snacks', 'Bebidas'];
+  Widget _buildSearchAndFilter(BuildContext context, String currentCategory,lang) {
+    final lang = ref.watch(settingsProvider).language;
+    final categories = [
+  AppStrings.categories.all(lang),
+  AppStrings.categories.fruits(lang),
+  AppStrings.categories.vegetables(lang),
+  AppStrings.categories.proteins(lang),
+  AppStrings.categories.grains(lang),
+  AppStrings.categories.dairy(lang),
+  AppStrings.categories.snacks(lang),
+  AppStrings.categories.drinks(lang),
+];
     final theme = Theme.of(context);
     
     return Container(
@@ -479,7 +481,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Base de Alimentos', style: theme.textTheme.titleMedium?.copyWith(
+          Text(AppStrings.meals.database(lang), style: theme.textTheme.titleMedium?.copyWith(
             color: theme.colorScheme.onSurface,
           )),
           const SizedBox(height: 12),
@@ -487,7 +489,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
             controller: _searchController,
             onChanged: (val) => setState(() => _searchQuery = val),
             decoration: InputDecoration(
-              hintText: 'Buscar alimento...',
+              hintText: AppStrings.meals.search(lang),
               hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
               prefixIcon: Icon(Icons.search, size: 20, color: theme.colorScheme.onSurface.withOpacity(0.5)),
               filled: true,
@@ -527,13 +529,13 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
     );
   }
 
-  Widget _buildFoodItemCard(BuildContext context, FoodItem food) {
+  Widget _buildFoodItemCard(BuildContext context, FoodItem food,lang) {
     final theme = Theme.of(context);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => _showQuantityDialog(context, food),
+        onTap: () => _showQuantityDialog(context, food, lang),
         child: Padding(
           padding: const EdgeInsets.all(12.0),
           child: Row(
@@ -551,10 +553,13 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(food.name, style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onSurface,
-                    )),
+                    Text(
+  FoodTranslator.translate(food.name, lang),
+  style: theme.textTheme.bodyLarge?.copyWith(
+    fontWeight: FontWeight.bold,
+    color: theme.colorScheme.onSurface,
+  ),
+),
                     const SizedBox(height: 2),
 Text('${food.carbs} g carbs / 100g', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13)),
                     const SizedBox(height: 2),

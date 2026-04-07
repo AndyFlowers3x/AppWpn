@@ -1,7 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_app/core/constants/app_strings.dart';
 import '../../../../shared/models/food_item.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../dashboard/presentation/screens/dashboard_screen.dart'; // To use NutritionCalculator
+import 'package:nutri_app/core/utils/food_translator.dart';
+import 'package:nutri_app/features/settings/presentation/providers/settings_provider.dart';
+import 'package:nutri_app/features/settings/domain/models/settings_model.dart';
 
 // ==========================================
 // 1. BASE DE DATOS LOCAL (80+ Alimentos)
@@ -97,11 +101,18 @@ final localFoodDatabase = <FoodItem>[
 
 // This exposes the full local database, filtered by standard query parameters
 final foodListProvider = Provider.family<List<FoodItem>, String>((ref, query) {
+  final lang = ref.watch(settingsProvider).language;
+
   if (query.isEmpty) return localFoodDatabase;
+
   final q = query.toLowerCase();
-  return localFoodDatabase.where((item) => 
-    item.name.toLowerCase().contains(q) || item.category.toLowerCase().contains(q)
-  ).toList();
+
+  return localFoodDatabase.where((item) {
+    final translatedName = FoodTranslator.translate(item.name, lang).toLowerCase();
+    final category = item.category.toLowerCase();
+
+    return translatedName.contains(q) || category.contains(q);
+  }).toList();
 });
 
 // A simple provider for the selected category filter
@@ -111,8 +122,67 @@ final selectedCategoryProvider = StateProvider<String>((ref) => 'Todos');
 final filteredFoodListProvider = Provider.family<List<FoodItem>, String>((ref, query) {
   final list = ref.watch(foodListProvider(query));
   final category = ref.watch(selectedCategoryProvider);
-  if (category == 'Todos') return list;
-  return list.where((f) => f.category == category).toList();
+  final lang = ref.watch(settingsProvider).language;
+
+  // 🔥 convertir categoría traducida → español base
+  String normalizedCategory;
+
+  switch (category) {
+    case 'All':
+    case 'Tous':
+    case 'Tutti':
+      normalizedCategory = 'Todos';
+      break;
+
+    case 'Fruits':
+    case 'Fruits':
+    case 'Frutta':
+      normalizedCategory = 'Frutas';
+      break;
+
+    case 'Vegetables':
+    case 'Légumes':
+    case 'Verdure':
+      normalizedCategory = 'Verduras';
+      break;
+
+    case 'Proteins':
+    case 'Protéines':
+    case 'Proteine':
+      normalizedCategory = 'Proteínas';
+      break;
+
+    case 'Grains':
+    case 'Céréales':
+    case 'Cereali':
+      normalizedCategory = 'Granos';
+      break;
+
+    case 'Dairy':
+    case 'Produits laitiers':
+    case 'Latticini':
+      normalizedCategory = 'Lácteos';
+      break;
+
+    case 'Snacks':
+    case 'Snacks':
+    case 'Snack':
+      normalizedCategory = 'Snacks';
+      break;
+
+    case 'Drinks':
+    case 'Boissons':
+    case 'Bevande':
+      normalizedCategory = 'Bebidas';
+      break;
+
+    default:
+      normalizedCategory = category; // español
+  }
+
+  if (normalizedCategory == 'Todos') return list;
+
+  return list.where((f) => f.category == normalizedCategory).toList();
 });
 
 // ==========================================

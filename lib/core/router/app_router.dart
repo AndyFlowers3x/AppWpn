@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_app/core/constants/app_constants.dart';
 import 'package:nutri_app/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:nutri_app/features/questionnaire/presentation/screens/questionnaire_screen.dart';
+import 'package:nutri_app/features/settings/domain/models/settings_model.dart';
 import 'package:nutri_app/features/shell/main_shell.dart';
 import 'package:nutri_app/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:nutri_app/features/meals/presentation/screens/meals_screen.dart';
@@ -54,8 +55,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
-          return MainShell(navigationShell: navigationShell);
-        },
+  return MainShell(
+  navigationShell: navigationShell,
+);
+},
         branches: [
           // Tab 0: Dashboard (Inicio)
           StatefulShellBranch(

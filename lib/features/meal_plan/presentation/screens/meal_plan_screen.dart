@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nutri_app/core/constants/app_constants.dart';
+import 'package:nutri_app/core/constants/app_strings.dart';
 import 'package:nutri_app/features/meal_plan/presentation/providers/meal_plan_provider.dart';
 import 'package:nutri_app/features/meal_plan/presentation/widgets/generate_plan_modal.dart';
 import 'package:nutri_app/features/meal_plan/presentation/widgets/manual_meal_form.dart';
 import 'package:nutri_app/features/meal_plan/presentation/widgets/day_plan_widget.dart';
+import 'package:nutri_app/features/settings/presentation/providers/settings_provider.dart';
 import 'package:nutri_app/shared/widgets/animations/fade_in_widget.dart';
 
 class MealPlanScreen extends ConsumerWidget {
@@ -37,10 +39,11 @@ class MealPlanScreen extends ConsumerWidget {
     final mealPlan = ref.watch(mealPlanProvider);
     final currentDayIndex = ref.watch(currentDayIndexProvider);
     final theme = Theme.of(context);
+    final lang = ref.watch(settingsProvider).language;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Plan de Comidas', style: theme.textTheme.titleLarge),
+        title: Text(AppStrings.mealPlan.title(lang), style: theme.textTheme.titleLarge),
         actions: [
           if (mealPlan != null)
             IconButton(
@@ -54,12 +57,12 @@ class MealPlanScreen extends ConsumerWidget {
         ],
       ),
       body: mealPlan == null
-          ? FadeInWidget(child: _buildEmptyState(context))
-          : _buildPlanView(context, ref, mealPlan, currentDayIndex),
+          ? FadeInWidget(child: _buildEmptyState(context,lang))
+          : _buildPlanView(context, ref, mealPlan, currentDayIndex,lang),
     );
   }
 
-  Widget _buildEmptyState(BuildContext context) {
+  Widget _buildEmptyState(BuildContext context,lang) {
     final theme = Theme.of(context);
     return Center(
       child: Padding(
@@ -70,13 +73,13 @@ class MealPlanScreen extends ConsumerWidget {
             Icon(Icons.restaurant_menu, size: 80, color: theme.colorScheme.onSurface.withOpacity(0.1)),
             const SizedBox(height: 24),
             Text(
-              'Aún no tienes un plan',
+              AppStrings.mealPlan.emptyTitle(lang),
               style: theme.textTheme.titleLarge,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
             Text(
-              'Genera tu plan semanal personalizado basado en tus objetivos nutricionales.',
+              AppStrings.mealPlan.emptySubtitle(lang),
               style: theme.textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),
@@ -84,7 +87,7 @@ class MealPlanScreen extends ConsumerWidget {
             ElevatedButton.icon(
               onPressed: () => _showGenerateModal(context),
               icon: const Icon(Icons.add, size: 20),
-              label: const Text('Generar Plan Semanal'),
+              label: Text(AppStrings.mealPlan.generateButton(lang)),
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               ),
@@ -93,7 +96,7 @@ class MealPlanScreen extends ConsumerWidget {
             OutlinedButton.icon(
               onPressed: () => context.push(AppConstants.routeShopping),
               icon: const Icon(Icons.shopping_cart_outlined, size: 20),
-              label: const Text('Lista de Compras'),
+              label: Text(AppStrings.mealPlan.shoppingList(lang)),
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               ),
@@ -104,7 +107,7 @@ class MealPlanScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildPlanView(BuildContext context, WidgetRef ref, dynamic plan, int dayIndex) {
+  Widget _buildPlanView(BuildContext context, WidgetRef ref, dynamic plan, int dayIndex,lang) {
     final dailyPlan = plan.dailyPlans[dayIndex];
     final theme = Theme.of(context);
     final progress = (dailyPlan.totalCalories / dailyPlan.targetCalories).clamp(0.0, 1.0);
@@ -132,7 +135,7 @@ class MealPlanScreen extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Resumen del Día', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                     Text(AppStrings.mealPlan.summary(lang), style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
                     Text(
                       '${dailyPlan.meals.length} comidas',
                       style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 14),
@@ -143,8 +146,8 @@ class MealPlanScreen extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _MacroStat('Calorías', '${dailyPlan.totalCalories.toStringAsFixed(0)} / ${dailyPlan.targetCalories.toStringAsFixed(0)}', progress),
-                    _MacroStat('Proteína', '${dailyPlan.totalProtein.toStringAsFixed(0)}g', (dailyPlan.totalProtein / dailyPlan.targetProtein).clamp(0.0, 1.0)),
+                    _MacroStat(AppStrings.mealPlan.calories(lang), '${dailyPlan.totalCalories.toStringAsFixed(0)} / ${dailyPlan.targetCalories.toStringAsFixed(0)}', progress),
+                    _MacroStat(AppStrings.mealPlan.protein(lang), '${dailyPlan.totalProtein.toStringAsFixed(0)}g', (dailyPlan.totalProtein / dailyPlan.targetProtein).clamp(0.0, 1.0)),
                   ],
                 ),
               ],

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_app/core/constants/app_strings.dart';
 import 'package:nutri_app/features/meal_plan/presentation/providers/cart_provider.dart';
 import 'package:nutri_app/features/meal_plan/presentation/widgets/food_item_card.dart';
 import 'package:nutri_app/features/meal_plan/presentation/widgets/cart_item_card.dart';
+import 'package:nutri_app/features/settings/presentation/providers/settings_provider.dart';
 import 'package:nutri_app/shared/widgets/animations/fade_in_widget.dart';
 
 class ShoppingCartScreen extends ConsumerStatefulWidget {
@@ -33,10 +35,11 @@ class _ShoppingCartScreenState extends ConsumerState<ShoppingCartScreen> with Si
   Widget build(BuildContext context) {
     final cartItems = ref.watch(cartProvider);
     final theme = Theme.of(context);
+    final lang = ref.watch(settingsProvider).language;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Lista de Compras', style: theme.textTheme.titleLarge),
+        title: Text(AppStrings.cart.title(lang), style: theme.textTheme.titleLarge),
         centerTitle: true,
         actions: [
           if (cartItems.isNotEmpty)
@@ -48,12 +51,12 @@ class _ShoppingCartScreenState extends ConsumerState<ShoppingCartScreen> with Si
         bottom: TabBar(
           controller: _tabController,
           tabs: [
-            const Tab(text: 'Catálogo', icon: Icon(Icons.search_rounded, size: 20)),
+           Tab(text: AppStrings.cart.catalog(lang), icon: Icon(Icons.search_rounded, size: 20)),
             Tab(
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('Mi Carrito'),
+                 Text(AppStrings.cart.cart(lang)),
                   if (cartItems.isNotEmpty)
                     Container(
                       margin: const EdgeInsets.only(left: 6),
@@ -70,17 +73,27 @@ class _ShoppingCartScreenState extends ConsumerState<ShoppingCartScreen> with Si
       body: TabBarView(
         controller: _tabController,
         children: [
-          _buildCatalogTab(),
-          _buildCartTab(),
+          _buildCatalogTab(lang),
+          _buildCartTab(lang),
         ],
       ),
     );
   }
 
-  Widget _buildCatalogTab() {
+  Widget _buildCatalogTab(lang) {
     final filteredFood = ref.watch(filteredFoodCatalogProvider);
     final selectedCategory = ref.watch(selectedCategoryProvider);
-    final categories = ['Todos', 'Proteínas', 'Verduras', 'Frutas', 'Granos', 'Lácteos', 'Snacks', 'Bebidas', 'Grasas'];
+    final categories = [
+  AppStrings.categories.all(lang),
+  AppStrings.categories.proteins(lang),
+  AppStrings.categories.vegetables(lang),
+  AppStrings.categories.fruits(lang),
+  AppStrings.categories.grains(lang),
+  AppStrings.categories.dairy(lang),
+  AppStrings.categories.snacks(lang),
+  AppStrings.categories.drinks(lang),
+  AppStrings.dash.fat(lang),
+];
     final theme = Theme.of(context);
 
     return Column(
@@ -95,7 +108,7 @@ class _ShoppingCartScreenState extends ConsumerState<ShoppingCartScreen> with Si
                   controller: _searchController,
                   onChanged: (val) => ref.read(searchQueryProvider.notifier).state = val,
                   decoration: InputDecoration(
-                    hintText: 'Buscar alimento...',
+                    hintText: AppStrings.cart.search(lang),
                     prefixIcon: const Icon(Icons.search_rounded, size: 20),
                     filled: true,
                     fillColor: theme.colorScheme.surface,
@@ -136,7 +149,7 @@ class _ShoppingCartScreenState extends ConsumerState<ShoppingCartScreen> with Si
           child: filteredFood.isEmpty
               ? FadeInWidget(
                   delay: const Duration(milliseconds: 200),
-                  child: Center(child: Text('No se encontraron alimentos', style: theme.textTheme.bodyMedium)),
+                  child: Center(child: Text(AppStrings.cart.noResults(lang), style: theme.textTheme.bodyMedium)),
                 )
               : ListView.builder(
                   padding: const EdgeInsets.only(left: 16, right: 16, bottom: 24),
@@ -151,7 +164,7 @@ class _ShoppingCartScreenState extends ConsumerState<ShoppingCartScreen> with Si
     );
   }
 
-  Widget _buildCartTab() {
+  Widget _buildCartTab(lang) {
     final cartItems = ref.watch(cartProvider);
     final nutrition = ref.watch(cartNutritionProvider);
     final theme = Theme.of(context);
@@ -166,11 +179,11 @@ class _ShoppingCartScreenState extends ConsumerState<ShoppingCartScreen> with Si
               children: [
                 Icon(Icons.shopping_cart_outlined, size: 80, color: theme.colorScheme.onSurface.withOpacity(0.1)),
                 const SizedBox(height: 16),
-                Text('Tu lista está vacía', style: theme.textTheme.titleMedium),
+                Text(AppStrings.cart.emptyCart(lang), style: theme.textTheme.titleMedium),
                 const SizedBox(height: 24),
                 ElevatedButton(
                   onPressed: () => _tabController.animateTo(0),
-                  child: const Text('Explorar Catálogo'),
+                  child: Text(AppStrings.cart.explore(lang)),
                 ),
               ],
             ),
@@ -191,8 +204,8 @@ class _ShoppingCartScreenState extends ConsumerState<ShoppingCartScreen> with Si
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                   _buildMacroInfo('Proteína Acum.', '${nutrition['protein']?.round()} g'),
-                  _buildMacroInfo('Calorías Totales', '${nutrition['calories']?.round()} kcal'),
+                   _buildMacroInfo(AppStrings.cart.protein(lang), '${nutrition['protein']?.round()} g'),
+                  _buildMacroInfo(AppStrings.cart.calories(lang), '${nutrition['calories']?.round()} kcal'),
                   Container(width: 1, height: 32, color: Colors.white24),
                  
                 ],
