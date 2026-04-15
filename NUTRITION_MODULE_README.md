@@ -105,6 +105,23 @@ El bot proporciona:
 📈 "Tu consumo de proteína aumentó en 10%"
 ```
 
+### 8. **Generación de Recetas y Alternativas con IA**
+Nueva integración con Gemini AI para asistencia culinaria:
+- ✨ **Recetas Personalizadas**: Genera instrucciones paso a paso basadas en los ingredientes de cada comida.
+- 🔄 **Sugerencia de Alternativas**: Propone variaciones saludables si el usuario no tiene un ingrediente o desea cambiar el platillo.
+- 💾 **Persistencia de Recetas**: Las instrucciones generadas se guardan junto al plan para acceso offline.
+
+### 9. **Exportación de Reportes PDF Profesionales**
+Generación de documentos listos para imprimir:
+- 📊 **Reporte de 7 Días**: Resumen completo de la semana con desglose diario.
+- 🌐 **Multi-idioma Nativo**: El PDF se genera automáticamente en el idioma del usuario (ES, EN, FR, IT).
+- 👨‍🍳 **Inclusión de Recetas**: Todas las recetas generadas por IA se incluyen en el documento.
+- 👤 **Header Personalizado**: Incluye datos físicos del usuario y metas calóricas para seguimiento profesional.
+
+### 10. **Seguridad y Restricciones de Progreso**
+- 🔒 **Bloqueo Secuencial**: No se permite acceder o modificar días futuros hasta que el día actual sea marcado como completado.
+- 📏 **Normalización de Unidades**: Sistema inteligente que distingue entre sólidos (g) y líquidos (ml/L) con conversión automática.
+
 ## 🏗️ Estructura de Archivos
 
 ```
@@ -338,14 +355,16 @@ Para integrar completamente:
 
 ## 🔗 Dependencias Utilizadas
 
-```yaml
 flutter_riverpod: ^2.4.9      # State management
 hive: ^2.2.3                   # Persistencia
 hive_flutter: ^1.1.0          # Adaptador Hive
 uuid: ^4.5.3                   # IDs únicos
 intl: ^0.20.2                  # Internacionalización
 google_fonts: ^8.0.2           # Tipografía
-fl_chart: ^1.2.0               # Gráficas (opcional)
+fl_chart: ^1.2.0               # Gráficas
+pdf: ^3.12.0                   # Generación de PDF
+printing: ^5.14.3              # Interacción con impresora y fuentes
+google_generative_ai: ^0.4.7   # Motor de IA Gemini
 ```
 
 ## 📝 Licencia

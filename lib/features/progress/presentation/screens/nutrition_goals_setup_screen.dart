@@ -441,7 +441,8 @@ class _BuildQuickCalculatorFormState extends ConsumerState<_BuildQuickCalculator
                 controller: weightController,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
-                  labelText: 'Peso (kg)',
+                  labelText: 'Peso (lb)',
+                  hintText: 'Ej: 165',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -458,7 +459,8 @@ class _BuildQuickCalculatorFormState extends ConsumerState<_BuildQuickCalculator
                 controller: heightController,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
-                  labelText: 'Altura (cm)',
+                  labelText: 'Altura (ft)',
+                  hintText: 'Ej: 5.8',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -549,21 +551,31 @@ class _BuildQuickCalculatorFormState extends ConsumerState<_BuildQuickCalculator
         const SizedBox(height: 16),
         ElevatedButton(
           onPressed: () {
-            final weight = double.tryParse(weightController.text);
-            final height = double.tryParse(heightController.text);
+            final weightLb = double.tryParse(weightController.text);
+            final heightFt = double.tryParse(heightController.text);
             final age = int.tryParse(ageController.text);
 
-            if (weight != null && height != null && age != null) {
-              final bmr = calculationService.calculateBMR(
-                selectedGender,
-                weight,
-                height,
-                age,
-              );
+            if (weightLb != null && heightFt != null && age != null) {
+              // Convertir ft'inches format (e.g., 5.8 = 5'8") -> total inches
+              final feet = heightFt.truncate();
+              final inches = ((heightFt - feet) * 10).round();
+              final hInches = (feet * 12 + inches).toDouble();
+              
+              // Mifflin-St Jeor US Imperial:
+              // RMR = 4.54 * W(lb) + 15.88 * H(in) - 4.92 * age + (Gender focus)
+              final genderBonus = (selectedGender == 'M') ? 5 : -161;
+              final bmr = (4.54 * weightLb) + (15.88 * hInches) - (4.92 * age) + genderBonus;
 
-              final activityLevels = calculationService.activityLevels;
-              final multiplier = activityLevels[selectedActivity] ?? 1.55;
-              final tdee = calculationService.calculateTDEE(bmr, multiplier);
+              final multiplier = switch (selectedActivity) {
+                'sedentaria' => 1.2,
+                'ligeramente_activa' => 1.375,
+                'moderadamente_activa' => 1.55,
+                'muy_activa' => 1.725,
+                'extremadamente_activa' => 1.9,
+                _ => 1.55,
+              };
+
+              final tdee = (bmr * multiplier).round();
 
               widget.onCalculate(tdee);
 

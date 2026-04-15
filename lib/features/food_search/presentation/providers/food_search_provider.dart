@@ -1,7 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/models/food_item.dart';
+import '../../../../features/auth/presentation/providers/auth_provider.dart';
 import '../../../meals/presentation/providers/meals_provider.dart';
 
+// ============================================
+// STATE
+// ============================================
 class FoodSearchState {
   final bool isLoading;
   final String query;
@@ -30,9 +34,14 @@ class FoodSearchState {
   }
 }
 
+// ============================================
+// NOTIFIER
+// ============================================
 class FoodSearchNotifier extends StateNotifier<FoodSearchState> {
-  FoodSearchNotifier() : super(FoodSearchState()) {
-    _search('');
+  final Ref ref;
+
+  FoodSearchNotifier(this.ref) : super(FoodSearchState()) {
+    _search(''); // Carga inicial: todos los alimentos
   }
 
   void updateQuery(String newQuery) {
@@ -40,26 +49,178 @@ class FoodSearchNotifier extends StateNotifier<FoodSearchState> {
   }
 
   void updateCategory(String category) {
+    state = state.copyWith(selectedCategory: category);
     _search(state.query, category: category);
   }
 
   Future<void> _search(String query, {String category = 'Todos'}) async {
     state = state.copyWith(isLoading: true, query: query, selectedCategory: category);
-    await Future.delayed(const Duration(milliseconds: 200));
-    
-    // Use the shared real food database
-    var filtered = localFoodDatabase.toList();
+
+    // Pequeño delay para feedback visual
+    await Future.delayed(const Duration(milliseconds: 150));
+
+    // 1. Filtrar por restricciones dietéticas del usuario
+    final dietaryPreferences = ref.read(authProvider).user?.dietaryPreferences ?? [];
+    var filtered = _applyDietaryFilter(localFoodDatabase.toList(), dietaryPreferences);
+
+    // 2. Filtrar por query de búsqueda
     if (query.isNotEmpty) {
-      filtered = filtered.where((f) => f.name.toLowerCase().contains(query.toLowerCase())).toList();
+      final q = query.toLowerCase().trim();
+      filtered = filtered.where((f) => f.name.toLowerCase().contains(q)).toList();
     }
-    if (category != 'Todos') {
-      filtered = filtered.where((f) => f.category == category).toList();
+
+    // 3. Filtrar por categoría (con normalización ES → inglés de la UI)
+    final normalizedCategory = _normalizeCategory(category);
+    if (normalizedCategory != 'Todos') {
+      filtered = filtered.where((f) => f.category == normalizedCategory).toList();
+    }
+
+    // 4. Si no hay resultados con restricciones estrictas, mostrar todos filtrados por query/cat
+    // Esto evita listas vacías incorrectas
+    if (filtered.isEmpty && (query.isNotEmpty || normalizedCategory != 'Todos')) {
+      var fallback = localFoodDatabase.toList();
+      if (query.isNotEmpty) {
+        fallback = fallback.where((f) => f.name.toLowerCase().contains(query.toLowerCase())).toList();
+      }
+      if (normalizedCategory != 'Todos') {
+        fallback = fallback.where((f) => f.category == normalizedCategory).toList();
+      }
+      state = state.copyWith(isLoading: false, results: fallback);
+      return;
     }
 
     state = state.copyWith(isLoading: false, results: filtered);
   }
+
+  /// Aplica el filtro dietético: excluye alimentos según preferencias
+  List<FoodItem> _applyDietaryFilter(List<FoodItem> items, List<String> prefs) {
+    if (prefs.isEmpty || prefs.contains('Sin restricciones')) return items;
+
+    return items.where((food) {
+      final cat = food.category;
+      final name = food.name.toLowerCase();
+
+      if (prefs.contains('Vegano')) {
+        // Excluir todo origen animal
+        if (cat == 'Proteínas' &&
+            (name.contains('pollo') ||
+                name.contains('res') ||
+                name.contains('carne') ||
+                name.contains('atún') ||
+                name.contains('atun') ||
+                name.contains('salmón') ||
+                name.contains('tilapia') ||
+                name.contains('camarón') ||
+                name.contains('huevo') ||
+                name.contains('clara') ||
+                name.contains('pavo'))) {
+          return false;
+        }
+        if (cat == 'Lácteos') return false;
+        return true;
+      }
+
+      if (prefs.contains('Vegetariano')) {
+        // Excluir carnes pero permitir lácteos, huevo
+        if (cat == 'Proteínas' &&
+            (name.contains('pollo') ||
+                name.contains('res') ||
+                name.contains('carne') ||
+                name.contains('atún') ||
+                name.contains('atun') ||
+                name.contains('salmón') ||
+                name.contains('tilapia') ||
+                name.contains('camarón') ||
+                name.contains('pavo'))) {
+          return false;
+        }
+        return true;
+      }
+
+      if (prefs.contains('Keto')) {
+        // Excluir alimentos altos en carbohidratos (>25g por 100g)
+        // Permitir siempre carnes, lácteos, verduras
+        if (cat == 'Granos') return false;
+        if (food.carbs > 25 && cat != 'Verduras' && cat != 'Proteínas') return false;
+        return true;
+      }
+
+      if (prefs.contains('Alto en proteína')) {
+        // Solo mostrar alimentos con más de 5g de proteína por 100g
+        return food.protein >= 5;
+      }
+
+      if (prefs.contains('Sin gluten')) {
+        // Excluir granos que tienen gluten
+        if (cat == 'Granos' &&
+            (name.contains('pan') ||
+                name.contains('pasta') ||
+                name.contains('cereal') ||
+                name.contains('tortilla'))) {
+          return false;
+        }
+        return true;
+      }
+
+      return true;
+    }).toList();
+  }
+
+  /// Normaliza las etiquetas de categoría de la UI al nombre en la base de datos
+  String _normalizeCategory(String category) {
+    switch (category) {
+      case 'Todos':
+      case 'All':
+      case 'Tous':
+      case 'Tutti':
+        return 'Todos';
+      case 'Frutas':
+      case 'Fruits':
+      case 'Frutta':
+        return 'Frutas';
+      case 'Verduras':
+      case 'Vegetables':
+      case 'Légumes':
+      case 'Verdure':
+        return 'Verduras';
+      case 'Proteínas':
+      case 'Proteins':
+      case 'Protéines':
+      case 'Proteine':
+        return 'Proteínas';
+      // 🔥 CORRECCIÓN CRÍTICA: UI usaba 'Carbohidratos' pero la DB tiene 'Granos'
+      case 'Carbohidratos':
+      case 'Carbs':
+      case 'Glucides':
+      case 'Carboidrati':
+      case 'Granos':
+      case 'Grains':
+      case 'Céréales':
+      case 'Cereali':
+        return 'Granos';
+      case 'Lácteos':
+      case 'Dairy':
+      case 'Produits laitiers':
+      case 'Latticini':
+        return 'Lácteos';
+      case 'Snacks':
+      case 'Snack':
+        return 'Snacks';
+      case 'Bebidas':
+      case 'Drinks':
+      case 'Boissons':
+      case 'Bevande':
+        return 'Bebidas';
+      default:
+        return category;
+    }
+  }
 }
 
-final foodSearchProvider = StateNotifierProvider<FoodSearchNotifier, FoodSearchState>((ref) {
-  return FoodSearchNotifier();
+// ============================================
+// PROVIDER
+// ============================================
+final foodSearchProvider =
+    StateNotifierProvider<FoodSearchNotifier, FoodSearchState>((ref) {
+  return FoodSearchNotifier(ref);
 });

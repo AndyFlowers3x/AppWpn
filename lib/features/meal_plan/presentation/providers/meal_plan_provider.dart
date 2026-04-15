@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/models/meal_plan_models.dart';
 import 'cart_provider.dart';
 import 'daily_nutrition_provider.dart';
@@ -6,8 +8,30 @@ import 'daily_nutrition_provider.dart';
 class MealPlanNotifier extends StateNotifier<WeeklyMealPlanModel?> {
   final Ref ref;
 
-  MealPlanNotifier(this.ref) : super(null);
+  MealPlanNotifier(this.ref) : super(null) {
+    _loadPlan();
+  }
 
+  static const _planKey = 'saved_weekly_plan';
+
+  Future<void> _loadPlan() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final jsonString = prefs.getString(_planKey);
+      if (jsonString != null) {
+        state = WeeklyMealPlanModel.fromJson(jsonDecode(jsonString));
+      }
+    } catch (e) {
+      // Ignorar fallback si falla el local storage
+    }
+  }
+
+  Future<void> _savePlan(WeeklyMealPlanModel plan) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_planKey, jsonEncode(plan.toJson()));
+    } catch (e) {}
+  }
   // Generate weekly plan purely based on cart
   void generateWeeklyPlanAutomatically() {
     final cartItems = ref.read(cartProvider);
@@ -73,12 +97,14 @@ class MealPlanNotifier extends StateNotifier<WeeklyMealPlanModel?> {
         weeklyPlans.add(dailyPlan);
     }
 
-    state = WeeklyMealPlanModel(
+    final newPlan = WeeklyMealPlanModel(
         id: 'week_plan_${DateTime.now().millisecondsSinceEpoch}',
         startDate: DateTime.now(),
         endDate: DateTime.now().add(const Duration(days: 6)),
         dailyPlans: weeklyPlans,
     );
+    state = newPlan;
+    _savePlan(newPlan);
   }
 
   // Generación Manual
@@ -104,16 +130,19 @@ class MealPlanNotifier extends StateNotifier<WeeklyMealPlanModel?> {
         );
       }
 
-      state = WeeklyMealPlanModel(
+      final newPlan = WeeklyMealPlanModel(
         id: 'week_plan_${DateTime.now().millisecondsSinceEpoch}',
         startDate: DateTime.now(),
         endDate: DateTime.now().add(const Duration(days: 6)),
         dailyPlans: weeklyPlans,
       );
+      state = newPlan;
+      _savePlan(newPlan);
   }
 
   void addFoodToMeal(int dayIndex, int mealIndex, FoodItemModel food, double quantity) {
       if (state == null) return;
+      if (ref.read(completedDaysProvider).contains(dayIndex)) return; // Bloquear agregar en días listos
 
       final currentWeek = state!;
       final currentDay = currentWeek.dailyPlans[dayIndex];
@@ -145,16 +174,19 @@ class MealPlanNotifier extends StateNotifier<WeeklyMealPlanModel?> {
       final newDailyPlans = List<DailyMealPlanModel>.from(currentWeek.dailyPlans);
       newDailyPlans[dayIndex] = newDay;
 
-      state = WeeklyMealPlanModel(
+      final newPlan = WeeklyMealPlanModel(
           id: currentWeek.id,
           startDate: currentWeek.startDate,
           endDate: currentWeek.endDate,
           dailyPlans: newDailyPlans,
       );
+      state = newPlan;
+      _savePlan(newPlan);
   }
 
   void removeFoodFromMeal(int dayIndex, int mealIndex, String cartItemId) {
       if (state == null) return;
+      if (ref.read(completedDaysProvider).contains(dayIndex)) return; // Bloquear quitar en días listos
       
       final currentWeek = state!;
       final currentDay = currentWeek.dailyPlans[dayIndex];
@@ -182,22 +214,72 @@ class MealPlanNotifier extends StateNotifier<WeeklyMealPlanModel?> {
       final newDailyPlans = List<DailyMealPlanModel>.from(currentWeek.dailyPlans);
       newDailyPlans[dayIndex] = newDay;
 
-      state = WeeklyMealPlanModel(
+      final newPlan = WeeklyMealPlanModel(
           id: currentWeek.id,
           startDate: currentWeek.startDate,
           endDate: currentWeek.endDate,
           dailyPlans: newDailyPlans,
       );
+      state = newPlan;
+      _savePlan(newPlan);
   }
 
-  void clearPlan() {
+  Future<void> clearPlan() async {
       state = null;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_planKey);
   }
 }
 
 final mealPlanProvider = StateNotifierProvider<MealPlanNotifier, WeeklyMealPlanModel?>((ref) {
   return MealPlanNotifier(ref);
 });
+
+// ── Day Lock Logic ──────────────────────────────────────────────
+// Calculates which day (0-6) the plan is on based on today's date.
+final activeDayIndexProvider = Provider<int>((ref) {
+  final plan = ref.watch(mealPlanProvider);
+  if (plan == null) return 0;
+  final today = DateTime.now();
+  final start = plan.startDate;
+  final diff = today.difference(DateTime(start.year, start.month, start.day)).inDays;
+  return diff.clamp(0, 6);
+});
+
+// Tracks which days have been manually marked as completed.
+final completedDaysProvider = StateNotifierProvider<CompletedDaysNotifier, Set<int>>((ref) {
+  return CompletedDaysNotifier();
+});
+
+class CompletedDaysNotifier extends StateNotifier<Set<int>> {
+  CompletedDaysNotifier() : super({}) {
+    _loadCompletedDays();
+  }
+
+  static const _completedKey = 'completed_days_set';
+
+  Future<void> _loadCompletedDays() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = prefs.getStringList(_completedKey) ?? [];
+      state = list.map((e) => int.parse(e)).toSet();
+    } catch (_) {}
+  }
+
+  Future<void> _saveCompletedDays(Set<int> days) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_completedKey, days.map((e) => e.toString()).toList());
+    } catch (_) {}
+  }
+
+  void markCompleted(int dayIndex) {
+    state = {...state, dayIndex};
+    _saveCompletedDays(state);
+  }
+
+  bool isCompleted(int dayIndex) => state.contains(dayIndex);
+}
 
 // Helper provider for current view day index
 final currentDayIndexProvider = StateProvider<int>((ref) => 0);

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nutri_app/core/constants/app_constants.dart';
 import 'package:nutri_app/core/constants/app_strings.dart';
+import 'package:nutri_app/core/constants/app_constants.dart';
 import 'package:nutri_app/features/meal_plan/presentation/providers/meal_plan_provider.dart';
 import 'package:nutri_app/features/meal_plan/presentation/widgets/generate_plan_modal.dart';
 import 'package:nutri_app/features/meal_plan/presentation/widgets/manual_meal_form.dart';
 import 'package:nutri_app/features/meal_plan/presentation/widgets/day_plan_widget.dart';
+import 'package:nutri_app/features/meals/presentation/providers/meals_provider.dart';
 import 'package:nutri_app/features/settings/presentation/providers/settings_provider.dart';
 import 'package:nutri_app/shared/widgets/animations/fade_in_widget.dart';
 
@@ -38,6 +39,7 @@ class MealPlanScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mealPlan = ref.watch(mealPlanProvider);
     final currentDayIndex = ref.watch(currentDayIndexProvider);
+    final activeDayIndex = ref.watch(activeDayIndexProvider);
     final theme = Theme.of(context);
     final lang = ref.watch(settingsProvider).language;
 
@@ -57,8 +59,8 @@ class MealPlanScreen extends ConsumerWidget {
         ],
       ),
       body: mealPlan == null
-          ? FadeInWidget(child: _buildEmptyState(context,lang))
-          : _buildPlanView(context, ref, mealPlan, currentDayIndex,lang),
+          ? FadeInWidget(child: _buildEmptyState(context, lang))
+          : _buildPlanView(context, ref, mealPlan, currentDayIndex, activeDayIndex, lang),
     );
   }
 
@@ -107,14 +109,20 @@ class MealPlanScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildPlanView(BuildContext context, WidgetRef ref, dynamic plan, int dayIndex,lang) {
+  Widget _buildPlanView(BuildContext context, WidgetRef ref, dynamic plan, int dayIndex, int activeDayIndex, lang) {
     final dailyPlan = plan.dailyPlans[dayIndex];
     final theme = Theme.of(context);
     final progress = (dailyPlan.totalCalories / dailyPlan.targetCalories).clamp(0.0, 1.0);
+    // Real consumed macros (synced with dashboard)
+    final totals = ref.watch(computedProvider);
+    final targets = ref.watch(dailyTargetsProvider);
+    final completedDays = ref.watch(completedDaysProvider);
+    final isToday = dayIndex == activeDayIndex;
+    final isDayCompleted = completedDays.contains(dayIndex);
 
     return Column(
       children: [
-        // Summary Card
+        // Muestra lo que nos falta para llegar a la meta diaria (sincronizado)
         FadeInWidget(
           child: Container(
             margin: const EdgeInsets.all(16),
@@ -135,19 +143,29 @@ class MealPlanScreen extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                     Text(AppStrings.mealPlan.summary(lang), style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                    Text(
-                      '${dailyPlan.meals.length} comidas',
-                      style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 14),
-                    ),
+                    const Text('Faltante para tu Meta', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                    Icon(Icons.flag_circle, color: Colors.white.withOpacity(0.8)),
                   ],
                 ),
                 const SizedBox(height: 20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _MacroStat(AppStrings.mealPlan.calories(lang), '${dailyPlan.totalCalories.toStringAsFixed(0)} / ${dailyPlan.targetCalories.toStringAsFixed(0)}', progress),
-                    _MacroStat(AppStrings.mealPlan.protein(lang), '${dailyPlan.totalProtein.toStringAsFixed(0)}g', (dailyPlan.totalProtein / dailyPlan.targetProtein).clamp(0.0, 1.0)),
+                    _MacroStat(
+                      AppStrings.mealPlan.protein(lang),
+                      '${(targets.targetProtein - totals.currentProtein).clamp(0, double.infinity).toStringAsFixed(0)}g',
+                      targets.targetProtein > 0 ? (totals.currentProtein / targets.targetProtein).clamp(0.0, 1.0) : 0
+                    ),
+                    _MacroStat(
+                      AppStrings.dash.carbs(lang),
+                      '${(targets.targetCarbs - totals.currentCarbs).clamp(0, double.infinity).toStringAsFixed(0)}g',
+                      targets.targetCarbs > 0 ? (totals.currentCarbs / targets.targetCarbs).clamp(0.0, 1.0) : 0
+                    ),
+                    _MacroStat(
+                      AppStrings.dash.fats(lang),
+                      '${(targets.targetFat - totals.currentFat).clamp(0, double.infinity).toStringAsFixed(0)}g',
+                      targets.targetFat > 0 ? (totals.currentFat / targets.targetFat).clamp(0.0, 1.0) : 0
+                    ),
                   ],
                 ),
               ],
@@ -166,37 +184,54 @@ class MealPlanScreen extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               itemBuilder: (context, index) {
                 final isSelected = index == dayIndex;
+                final isLocked = index > activeDayIndex; // future days locked
+                final isDone = completedDays.contains(index);
                 return Padding(
                   padding: const EdgeInsets.only(right: 8.0),
                   child: InkWell(
-                    onTap: () => ref.read(currentDayIndexProvider.notifier).state = index,
+                    onTap: isLocked ? null : () {
+                      ref.read(currentDayIndexProvider.notifier).state = index;
+                    },
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
                       width: 56,
                       decoration: BoxDecoration(
-                        color: isSelected ? theme.colorScheme.primary : theme.colorScheme.surface,
+                        color: isLocked
+                            ? theme.colorScheme.surface.withOpacity(0.4)
+                            : isSelected
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.surface,
                         borderRadius: BorderRadius.circular(12),
-                        border: isSelected ? null : Border.all(color: Colors.grey.withOpacity(0.1)),
+                        border: isSelected ? null : Border.all(
+                          color: isLocked
+                              ? Colors.grey.withOpacity(0.05)
+                              : Colors.grey.withOpacity(0.1),
+                        ),
                       ),
                       alignment: Alignment.center,
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            'Día',
+                          if (isDone)
+                            Icon(Icons.check_circle, size: 14,
+                              color: isSelected ? Colors.white : Colors.green)
+                          else if (isLocked)
+                            Icon(Icons.lock, size: 12,
+                              color: theme.colorScheme.onSurface.withOpacity(0.2))
+                          else
+                            Text('Día',
+                              style: TextStyle(
+                                color: isSelected ? Colors.white70 : theme.textTheme.bodySmall?.color,
+                                fontSize: 11,
+                              )),
+                          Text('${index + 1}',
                             style: TextStyle(
-                              color: isSelected ? Colors.white70 : theme.textTheme.bodySmall?.color,
-                              fontSize: 11,
-                            ),
-                          ),
-                          Text(
-                            '${index + 1}',
-                            style: TextStyle(
-                              color: isSelected ? Colors.white : theme.textTheme.titleMedium?.color,
+                              color: isLocked
+                                  ? theme.colorScheme.onSurface.withOpacity(0.2)
+                                  : isSelected ? Colors.white : theme.textTheme.titleMedium?.color,
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
-                            ),
-                          ),
+                            )),
                         ],
                       ),
                     ),
@@ -206,8 +241,73 @@ class MealPlanScreen extends ConsumerWidget {
             ),
           ),
         ),
-        
-        const SizedBox(height: 12),
+
+        // ── Macro Summary Bar (synced with dashboard when viewing today) ──
+        if (isToday)
+          FadeInWidget(
+            delay: const Duration(milliseconds: 150),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: theme.colorScheme.primary.withOpacity(0.15)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _MiniStat('Kcal', '${totals.currentCalories}', theme),
+                    _MiniStat('Prot', '${totals.currentProtein.toStringAsFixed(0)}g', theme),
+                    _MiniStat('Carbs', '${totals.currentCarbs.toStringAsFixed(0)}g', theme),
+                    _MiniStat('Grasa', '${totals.currentFat.toStringAsFixed(0)}g', theme),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+        // ── Mark Day Complete button (only for today, not yet completed) ──
+        if (isToday && !isDayCompleted)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+            child: TextButton.icon(
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    title: Column(
+                      children: const [
+                        Icon(Icons.emoji_events, size: 64, color: Colors.amber),
+                        SizedBox(height: 16),
+                        Text('¡Día Concluido Exitosamente!', textAlign: TextAlign.center),
+                      ],
+                    ),
+                    content: const Text(
+                      'Has completado todo tu registro de hoy. Sigue así, estás cada vez más cerca de tu meta.',
+                      textAlign: TextAlign.center,
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          ref.read(completedDaysProvider.notifier).markCompleted(dayIndex);
+                        },
+                        child: const Text('Completar Día', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      ),
+                    ],
+                  ),
+                );
+              },
+              icon: const Icon(Icons.check_circle_outline, size: 18),
+              label: const Text('Marcar día como completado'),
+              style: TextButton.styleFrom(foregroundColor: Colors.green),
+            ),
+          ),
+
+        const SizedBox(height: 8),
 
         // Timeline of meals
         Expanded(
@@ -216,6 +316,7 @@ class MealPlanScreen extends ConsumerWidget {
             child: DayPlanWidget(
               dayIndex: dayIndex,
               dayPlan: dailyPlan,
+              isCompleted: isDayCompleted,
               onAddFood: (mealIndex) => _showManualMealForm(context, dayIndex, mealIndex),
               onRemoveFood: (mealIndex, itemId) {
                   ref.read(mealPlanProvider.notifier).removeFoodFromMeal(dayIndex, mealIndex, itemId);
@@ -253,6 +354,33 @@ class _MacroStat extends StatelessWidget {
             borderRadius: BorderRadius.circular(2),
           ),
         ),
+      ],
+    );
+  }
+}
+
+// Small stat chip for the macro summary bar
+class _MiniStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final ThemeData theme;
+  const _MiniStat(this.label, this.value, this.theme);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(value,
+          style: TextStyle(
+            fontSize: 13, fontWeight: FontWeight.bold,
+            color: theme.colorScheme.primary,
+          )),
+        Text(label,
+          style: TextStyle(
+            fontSize: 10,
+            color: theme.colorScheme.onSurface.withOpacity(0.5),
+          )),
       ],
     );
   }

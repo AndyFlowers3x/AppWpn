@@ -33,6 +33,8 @@ static final categories = _Categories();
 static final mealPlan = _MealPlanStrings();
 
 static final cart = _CartStrings();
+
+static final hydration = _HydrationStrings();
   
 }
 
@@ -52,19 +54,19 @@ class _ProfileStrings {
 
   String weight(AppLanguage lang) {
     switch (lang) {
-      case AppLanguage.es: return 'Peso';
-      case AppLanguage.en: return 'Weight';
-      case AppLanguage.fr: return 'Poids';
-      case AppLanguage.it: return 'Peso';
+      case AppLanguage.es: return 'Peso (lb)';
+      case AppLanguage.en: return 'Weight (lb)';
+      case AppLanguage.fr: return 'Poids (lb)';
+      case AppLanguage.it: return 'Peso (lb)';
     }
   }
 
   String height(AppLanguage lang) {
     switch (lang) {
-      case AppLanguage.es: return 'Altura';
-      case AppLanguage.en: return 'Height';
-      case AppLanguage.fr: return 'Taille';
-      case AppLanguage.it: return 'Altezza';
+      case AppLanguage.es: return 'Altura (ft)';
+      case AppLanguage.en: return 'Height (ft)';
+      case AppLanguage.fr: return 'Taille (ft)';
+      case AppLanguage.it: return 'Altezza (ft)';
     }
   }
 
@@ -200,23 +202,17 @@ String weightUnit(AppLanguage lang) {
   }
 }
 
-String kilograms(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Kilogramos (kg)';
-    case AppLanguage.en: return 'Kilograms (kg)';
-    case AppLanguage.fr: return 'Kilogrammes (kg)';
-    case AppLanguage.it: return 'Chilogrammi (kg)';
+  String kilograms(AppLanguage lang) {
+    return 'lb';
   }
-}
 
-String pounds(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Libras (lb)';
-    case AppLanguage.en: return 'Pounds (lb)';
-    case AppLanguage.fr: return 'Livres (lb)';
-    case AppLanguage.it: return 'Libbre (lb)';
+  String pounds(AppLanguage lang) {
+    return 'lb';
   }
-}
+
+  String cm(AppLanguage lang) {
+    return 'ft';
+  }
 
 // =========================
 // NOTIFICACIONES
@@ -339,12 +335,39 @@ String greeting(AppLanguage lang, String name) {
   }
 }
 
+String summary(AppLanguage lang) {
+  switch (lang) {
+    case AppLanguage.es: return 'Resumen del día';
+    case AppLanguage.en: return 'Daily Summary';
+    case AppLanguage.fr: return 'Résumé du jour';
+    case AppLanguage.it: return 'Riepilogo del giorno';
+  }
+}
+
 String calories(AppLanguage lang) {
   switch (lang) {
     case AppLanguage.es: return 'Calorías';
     case AppLanguage.en: return 'Calories';
     case AppLanguage.fr: return 'Calories';
     case AppLanguage.it: return 'Calorie';
+  }
+}
+
+String dailyProgress(AppLanguage lang) {
+  switch (lang) {
+    case AppLanguage.es: return 'Progreso Diario';
+    case AppLanguage.en: return 'Daily Progress';
+    case AppLanguage.fr: return 'Progrès quotidien';
+    case AppLanguage.it: return 'Progresso giornaliero';
+  }
+}
+
+String lifeResult(AppLanguage lang) {
+  switch (lang) {
+    case AppLanguage.es: return 'Resultado de vida';
+    case AppLanguage.en: return 'Life result';
+    case AppLanguage.fr: return 'Résultat de vie';
+    case AppLanguage.it: return 'Risultato di vita';
   }
 }
 
@@ -916,6 +939,53 @@ class _CartStrings {
       case AppLanguage.en: return 'Total Calories';
       case AppLanguage.fr: return 'Calories totales';
       case AppLanguage.it: return 'Calorie totali';
+    }
+  }
+}
+
+class _HydrationStrings {
+  String title(AppLanguage lang) {
+    switch (lang) {
+      case AppLanguage.es: return 'Hidratación';
+      case AppLanguage.en: return 'Hydration';
+      case AppLanguage.fr: return 'Hydratation';
+      case AppLanguage.it: return 'Idratazione';
+    }
+  }
+
+  String water(AppLanguage lang) {
+    switch (lang) {
+      case AppLanguage.es: return 'Agua';
+      case AppLanguage.en: return 'Water';
+      case AppLanguage.fr: return 'Eau';
+      case AppLanguage.it: return 'Acqua';
+    }
+  }
+
+  String other(AppLanguage lang) {
+    switch (lang) {
+      case AppLanguage.es: return 'Otros';
+      case AppLanguage.en: return 'Other';
+      case AppLanguage.fr: return 'Autres';
+      case AppLanguage.it: return 'Altri';
+    }
+  }
+
+  String add(AppLanguage lang) {
+    switch (lang) {
+      case AppLanguage.es: return 'Agregar';
+      case AppLanguage.en: return 'Add';
+      case AppLanguage.fr: return 'Ajouter';
+      case AppLanguage.it: return 'Aggiungi';
+    }
+  }
+
+  String goal(AppLanguage lang) {
+    switch (lang) {
+      case AppLanguage.es: return 'Meta';
+      case AppLanguage.en: return 'Goal';
+      case AppLanguage.fr: return 'But';
+      case AppLanguage.it: return 'Obiettivo';
     }
   }
 }

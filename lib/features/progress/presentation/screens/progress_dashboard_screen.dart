@@ -194,6 +194,33 @@ class ProgressDashboard extends ConsumerWidget {
               unit: 'vasos',
               color: Colors.blue,
               icon: Icons.local_drink,
+              onTap: () {
+                showDialog(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: const Text('Registrar Agua'),
+                    content: const Text('¿Añadir un vaso de agua?'),
+                    actions: [
+                      TextButton(
+                        onPressed: () {
+                          if (data.waterGlassesConsumed > 0) {
+                            dailyNotifier.updateWaterGlasses(data.waterGlassesConsumed - 1);
+                          }
+                          Navigator.pop(ctx);
+                        },
+                        child: const Text('Quitar Vaso (-\u{1F4A7})'),
+                      ),
+                      ElevatedButton(
+                        onPressed: () {
+                          dailyNotifier.updateWaterGlasses(data.waterGlassesConsumed + 1);
+                          Navigator.pop(ctx);
+                        },
+                        child: const Text('Añadir Vaso (+\u{1F4A7})'),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
           ],
         ),

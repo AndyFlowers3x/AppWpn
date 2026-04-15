@@ -26,9 +26,9 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
   }
 
   void _showQuantityDialog(BuildContext context, FoodItem food, AppLanguage lang) {
-  final quantityController = TextEditingController(text: '100');
+  final quantityController = TextEditingController(text: '0.2');
   final theme = Theme.of(context);
-  double quantity = 100;
+  double quantity = 0.2;
 
   showDialog(
     context: context,
@@ -36,10 +36,11 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
       return StatefulBuilder(
         builder: (ctx, setDialogState) {
 
-          final previewCal = ((food.calories / 100) * quantity).round();
-          final previewP = ((food.protein / 100) * quantity);
-          final previewC = ((food.carbs / 100) * quantity);
-          final previewF = ((food.fat / 100) * quantity);
+          final grams = quantity * 453.59;
+          final previewCal = ((food.calories / 100) * grams).round();
+          final previewP = ((food.protein / 100) * grams);
+          final previewC = ((food.carbs / 100) * grams);
+          final previewF = ((food.fat / 100) * grams);
 
           return AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -81,14 +82,14 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                 /// 🔹 Campo de cantidad (igual que tu original)
                 TextField(
                   controller: quantityController,
-                  keyboardType: TextInputType.number,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
                     labelText: AppStrings.meals.quantity(lang),
-                    suffixText: 'g',
+                    suffixText: 'lb',
                   ),
                   onChanged: (val) {
                     setDialogState(() {
-                      quantity = double.tryParse(val) ?? 100;
+                      quantity = double.tryParse(val) ?? 0.2;
                     });
                   },
                 ),
@@ -97,7 +98,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
 
                 /// 🔹 Vista previa dinámica
                 Text(
-                  AppStrings.meals.preview(lang, quantity.round()),
+                  '${quantity.toStringAsFixed(2)} lb = ${(quantity * 453.59).round()} g',
                   style: theme.textTheme.bodySmall,
                 ),
 
@@ -109,8 +110,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                   children: [
                     _previewStat(AppStrings.dash.carbs(lang), '${previewC.toStringAsFixed(1)}g', Colors.green),
                     _previewStat(AppStrings.dash.protein(lang), '${previewP.toStringAsFixed(1)}g', Colors.blue),
-                    _previewStat(AppStrings.dash  .fat(lang), '${previewF.toStringAsFixed(1)}g', Colors.red),
-                    _previewStat('Kcal', '$previewCal', Colors.orange),
+                    _previewStat(AppStrings.dash.fat(lang), '${previewF.toStringAsFixed(1)}g', Colors.red),
                   ],
                 ),
               ],
@@ -126,7 +126,8 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
               /// 🔹 Agregar
               ElevatedButton.icon(
                 onPressed: () {
-                  ref.read(dailyMealsProvider.notifier).addFoodWithQuantity(food, quantity);
+                  final gramsToAdd = quantity * 453.59;
+                  ref.read(dailyMealsProvider.notifier).addFoodWithQuantity(food, gramsToAdd);
                   Navigator.pop(ctx);
 
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -135,7 +136,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                        AppStrings.meals.added(
   lang,
   FoodTranslator.translate(food.name, lang),
-  quantity.round(),
+  gramsToAdd.round(),
 )
                       ),
                     ),
@@ -283,10 +284,10 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text('${computed.currentCalories}', style: theme.textTheme.titleMedium?.copyWith(
+                            Text('${computed.currentCarbs.round()}', style: theme.textTheme.titleMedium?.copyWith(
                               color: theme.colorScheme.onSurface,
                             )),
-                            Text('carbs', style: theme.textTheme.bodySmall?.copyWith(
+                            Text(AppStrings.dash.carbs(lang), style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurface.withOpacity(0.6),
                             )),
                           ],
@@ -305,6 +306,8 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                       _buildMacroLinearBar(context, AppStrings.dash.carbs(lang), computed.currentCarbs, targets.targetCarbs, Colors.green),
                       const SizedBox(height: 8),
                       _buildMacroLinearBar(context, AppStrings.dash.fat(lang), computed.currentFat, targets.targetFat, Colors.orange),
+                      const SizedBox(height: 8),
+                      _buildHydrationBar(context, computed.currentHydrationMl, computed.targetHydrationMl, lang),
                     ],
                   ),
                 )
@@ -313,6 +316,38 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildHydrationBar(BuildContext context, double currentMl, double targetMl, AppLanguage lang) {
+    final theme = Theme.of(context);
+    final progress = targetMl > 0 ? (currentMl / targetMl).clamp(0.0, 1.0) : 0.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(AppStrings.hydration.title(lang), style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.onSurface,
+            )),
+            Text('${currentMl.round()}/${targetMl.round()} ml', style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurface.withOpacity(0.7),
+            )),
+          ],
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: progress,
+            backgroundColor: theme.colorScheme.surface,
+            valueColor: const AlwaysStoppedAnimation(Colors.lightBlue),
+            minHeight: 6,
+          ),
+        ),
+      ],
     );
   }
 
@@ -416,7 +451,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
   ),
 ),
 
-                                    Text('${entry.quantityGrams.round()}g', style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.5), fontSize: 9)),
+                                    Text('${entry.quantityLb.toStringAsFixed(2)} lb', style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.5), fontSize: 9)),
                                   ],
                                 ),
                               ),

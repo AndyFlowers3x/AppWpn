@@ -44,8 +44,31 @@ class _ShoppingCartScreenState extends ConsumerState<ShoppingCartScreen> with Si
         actions: [
           if (cartItems.isNotEmpty)
             IconButton(
-              icon: const Icon(Icons.delete_sweep_outlined, color: Colors.redAccent),
-              onPressed: () => ref.read(cartProvider.notifier).clearCart(),
+              icon: const Icon(Icons.delete_sweep_outlined, color: Colors.blueAccent),
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text(AppStrings.cart.title(lang) == 'Shopping List' ? 'Modify weekly list?' : '¿Deseas modificar la lista semanal?'),
+                    content: Text(AppStrings.cart.title(lang) == 'Shopping List' 
+                      ? 'The list is blocked until the end of the week. Are you sure you want to clear it?' 
+                      : 'La lista está bloqueada hasta finalizar la semana. ¿Estás seguro de que deseas limpiarla?'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: Text(AppStrings.cart.title(lang) == 'Shopping List' ? 'Cancel' : 'Cancelar'),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          ref.read(cartProvider.notifier).clearCart();
+                          Navigator.pop(ctx);
+                        },
+                        child: Text(AppStrings.cart.title(lang) == 'Shopping List' ? 'Modify' : 'Modificar', style: const TextStyle(color: Colors.redAccent)),
+                      ),
+                    ],
+                  )
+                );
+              },
             ),
         ],
         bottom: TabBar(
@@ -204,10 +227,11 @@ class _ShoppingCartScreenState extends ConsumerState<ShoppingCartScreen> with Si
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                   _buildMacroInfo(AppStrings.cart.protein(lang), '${nutrition['protein']?.round()} g'),
-                  _buildMacroInfo(AppStrings.cart.calories(lang), '${nutrition['calories']?.round()} kcal'),
+                  _buildMacroInfo(AppStrings.cart.protein(lang), '${nutrition['protein']?.round()} g'),
                   Container(width: 1, height: 32, color: Colors.white24),
-                 
+                  _buildMacroInfo(AppStrings.dash.carbs(lang), '${nutrition['carbs']?.round()} g'),
+                  Container(width: 1, height: 32, color: Colors.white24),
+                  _buildMacroInfo(AppStrings.dash.fats(lang), '${nutrition['fats']?.round()} g'),
                 ],
               ),
             ),

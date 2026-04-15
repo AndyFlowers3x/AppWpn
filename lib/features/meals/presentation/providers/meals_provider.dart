@@ -6,6 +6,11 @@ import '../../../dashboard/presentation/screens/dashboard_screen.dart'; // To us
 import 'package:nutri_app/core/utils/food_translator.dart';
 import 'package:nutri_app/features/settings/presentation/providers/settings_provider.dart';
 import 'package:nutri_app/features/settings/domain/models/settings_model.dart';
+import 'package:nutri_app/shared/services/nutrition/nutrition_providers.dart';
+import 'package:nutri_app/shared/models/food_consumption.dart';
+import 'package:nutri_app/shared/models/daily_nutrition_data.dart';
+import 'package:nutri_app/features/hydration/presentation/providers/hydration_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // ==========================================
 // 1. BASE DE DATOS LOCAL (80+ Alimentos)
@@ -135,7 +140,6 @@ final filteredFoodListProvider = Provider.family<List<FoodItem>, String>((ref, q
       break;
 
     case 'Fruits':
-    case 'Fruits':
     case 'Frutta':
       normalizedCategory = 'Frutas';
       break;
@@ -164,7 +168,6 @@ final filteredFoodListProvider = Provider.family<List<FoodItem>, String>((ref, q
       normalizedCategory = 'Lácteos';
       break;
 
-    case 'Snacks':
     case 'Snacks':
     case 'Snack':
       normalizedCategory = 'Snacks';
@@ -206,6 +209,8 @@ class ConsumedFood {
   double get scaledProtein => (food.protein / 100) * quantityGrams;
   double get scaledCarbs => (food.carbs / 100) * quantityGrams;
   double get scaledFat => (food.fat / 100) * quantityGrams;
+
+  double get quantityLb => quantityGrams / 453.592;
 }
 
 // ==========================================
@@ -213,34 +218,48 @@ class ConsumedFood {
 //    SINGLE SOURCE OF TRUTH
 // ==========================================
 class DailyMealsNotifier extends StateNotifier<List<ConsumedFood>> {
-  DailyMealsNotifier() : super([]);
+  final Ref ref;
+
+  DailyMealsNotifier(this.ref) : super([]) {
+    ref.listen<AsyncValue<DailyNutritionData>>(dailyNutritionProvider, (prev, next) {
+      if (next is AsyncData<DailyNutritionData>) {
+        state = next.value.foodConsumptions.map((fc) => ConsumedFood(
+          entryId: fc.id,
+          food: fc.foodItem,
+          quantityGrams: fc.quantity,
+          timestamp: fc.consumedAt,
+        )).toList();
+      }
+    }, fireImmediately: true);
+  }
 
   void addFoodWithQuantity(FoodItem food, double quantityGrams) {
-    final entry = ConsumedFood(
-      entryId: '${food.id}_${DateTime.now().millisecondsSinceEpoch}',
-      food: food,
-      quantityGrams: quantityGrams,
-      timestamp: DateTime.now(),
+    final hour = DateTime.now().hour;
+    MealType type = MealType.snack;
+    if (hour >= 6 && hour < 11) type = MealType.breakfast;
+    else if (hour >= 11 && hour < 16) type = MealType.lunch;
+    else if (hour >= 18 && hour < 23) type = MealType.dinner;
+
+    ref.read(dailyNutritionProvider.notifier).addFoodConsumption(
+      food, quantityGrams, 'g', type
     );
-    state = [...state, entry];
   }
 
   void addFood(FoodItem food) {
-    // Default to serving size (100g) for quick add
-    addFoodWithQuantity(food, food.servingSize);
+    addFoodWithQuantity(food, 100.0);
   }
 
   void removeFood(ConsumedFood entry) {
-    state = state.where((item) => item.entryId != entry.entryId).toList();
+    ref.read(dailyNutritionProvider.notifier).removeFoodConsumption(entry.entryId);
   }
 
   void removeById(String entryId) {
-    state = state.where((item) => item.entryId != entryId).toList();
+    ref.read(dailyNutritionProvider.notifier).removeFoodConsumption(entryId);
   }
 }
 
 final dailyMealsProvider = StateNotifierProvider<DailyMealsNotifier, List<ConsumedFood>>((ref) {
-  return DailyMealsNotifier();
+  return DailyMealsNotifier(ref);
 });
 
 // ==========================================
@@ -253,12 +272,43 @@ class ComputedTotals {
   final double currentCarbs;
   final double currentFat;
   final int mealCount;
+  final double currentHydrationMl;
+  final double targetHydrationMl;
 
-  ComputedTotals(this.currentCalories, this.currentProtein, this.currentCarbs, this.currentFat, this.mealCount);
+  ComputedTotals(
+    this.currentCalories,
+    this.currentProtein,
+    this.currentCarbs,
+    this.currentFat,
+    this.mealCount,
+    this.currentHydrationMl,
+    this.targetHydrationMl,
+  );
+
+  /// Composite daily progress: average of calories, protein, carbs, fat, and hydration progress
+  double dailyProgress(DailyTargets targets) {
+    final calP = targets.targetCalories > 0
+        ? (currentCalories / targets.targetCalories).clamp(0.0, 1.0)
+        : 0.0;
+    final proP = targets.targetProtein > 0
+        ? (currentProtein / targets.targetProtein).clamp(0.0, 1.0)
+        : 0.0;
+    final carbP = targets.targetCarbs > 0
+        ? (currentCarbs / targets.targetCarbs).clamp(0.0, 1.0)
+        : 0.0;
+    final fatP = targets.targetFat > 0
+        ? (currentFat / targets.targetFat).clamp(0.0, 1.0)
+        : 0.0;
+    final hydP = targetHydrationMl > 0
+        ? (currentHydrationMl / targetHydrationMl).clamp(0.0, 1.0)
+        : 0.0;
+    return ((calP + proP + carbP + fatP + hydP) / 5).clamp(0.0, 1.0);
+  }
 }
 
 final computedProvider = Provider<ComputedTotals>((ref) {
   final meals = ref.watch(dailyMealsProvider);
+  final hydration = ref.watch(hydrationProvider);
   int cals = 0;
   double p = 0, c = 0, f = 0;
   for (var entry in meals) {
@@ -267,7 +317,11 @@ final computedProvider = Provider<ComputedTotals>((ref) {
     c += entry.scaledCarbs;
     f += entry.scaledFat;
   }
-  return ComputedTotals(cals, p, c, f, meals.length);
+  return ComputedTotals(
+    cals, p, c, f, meals.length,
+    hydration.currentMl,
+    hydration.targetMl,
+  );
 });
 
 // ==========================================
@@ -296,17 +350,69 @@ final dailyTargetsProvider = Provider<DailyTargets>((ref) {
 });
 
 // ==========================================
-// 7. STREAK PROVIDER
+// 7. STREAK PROVIDER (Persistent with date tracking)
 // ==========================================
 class StreakNotifier extends StateNotifier<int> {
-  StreakNotifier() : super(1); // At least 1 if user is opening the app today
+  static const _streakKey = 'streak_count';
+  static const _lastDateKey = 'streak_last_date';
 
-  void increment() {
-    state = state + 1;
+  StreakNotifier() : super(1) {
+    _loadFromStorage();
   }
 
-  void reset() {
-    state = 1;
+  String _todayKey() {
+    final now = DateTime.now();
+    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  }
+
+  String _yesterdayKey() {
+    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    return '${yesterday.year}-${yesterday.month.toString().padLeft(2, '0')}-${yesterday.day.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _loadFromStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedStreak = prefs.getInt(_streakKey) ?? 0;
+      final lastDate = prefs.getString(_lastDateKey) ?? '';
+      final today = _todayKey();
+      final yesterday = _yesterdayKey();
+
+      if (lastDate == today) {
+        // Already opened today - restore streak
+        state = savedStreak > 0 ? savedStreak : 1;
+      } else if (lastDate == yesterday) {
+        // Consecutive day - increment streak
+        state = savedStreak + 1;
+        await _persist();
+      } else {
+        // Missed a day or first time - reset streak
+        state = 1;
+        await _persist();
+      }
+    } catch (_) {
+      state = 1;
+    }
+  }
+
+  Future<void> _persist() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_streakKey, state);
+      await prefs.setString(_lastDateKey, _todayKey());
+    } catch (_) {}
+  }
+
+  Future<void> recordActivity() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final today = _todayKey();
+      final lastDate = prefs.getString(_lastDateKey) ?? '';
+
+      if (lastDate != today) {
+        await _persist();
+      }
+    } catch (_) {}
   }
 }
 

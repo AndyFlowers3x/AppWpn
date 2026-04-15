@@ -61,17 +61,22 @@ class LoginScreen extends ConsumerWidget {
 
                   const SizedBox(height: 80),
 
-                  ElevatedButton.icon(
-                    onPressed: () async {
-  await ref.read(authProvider.notifier).loginWithGoogle();
-  context.go('/dashboard'); // 🔥 fuerza navegación
-},
-                    icon: const Icon(Icons.login),
-                    label: const Text('Continuar con Google'),
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
+                  if (ref.watch(authProvider).isLoading)
+                    const Center(child: CircularProgressIndicator())
+                  else
+                    ElevatedButton.icon(
+                      onPressed: () => ref.read(authProvider.notifier).loginWithGoogle(),
+                      icon: const Icon(Icons.login),
+                      label: const Text('Iniciar sesión con Google'),
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
                     ),
-                  ),
 
                   const SizedBox(height: 48),
                 ],

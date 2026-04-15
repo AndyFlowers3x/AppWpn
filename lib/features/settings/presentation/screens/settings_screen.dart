@@ -10,6 +10,11 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:nutri_app/core/constants/app_strings.dart';
 
+// Unit helpers (shared logic)
+double _kgToLb(double kg) => kg * 2.20462;
+double _lbToKg(double lb) => lb / 2.20462;
+double _cmToFt(double cm) => cm / 30.48;
+
 
 
 class SettingsScreen extends ConsumerWidget {
@@ -22,6 +27,15 @@ class SettingsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final lang = settings.language;
 
+    final useLb = settings.weightUnit == AppWeightUnit.lb;
+
+    // Compute display values
+    final weightDisplay = user != null
+        ? (useLb ? '${_kgToLb(user.weight).toStringAsFixed(1)} lb' : '${user.weight.round()} kg')
+        : '--';
+    final heightDisplay = user != null
+        ? (useLb ? '${_cmToFt(user.height).toStringAsFixed(1)} ft' : '${user.height.round()} cm')
+        : '--';
 
     final imc = user != null ? NutritionCalculator.getIMC(user) : 0.0;
     final imcClass = NutritionCalculator.getIMCClassification(imc);
@@ -101,9 +115,9 @@ class SettingsScreen extends ConsumerWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        _buildProfileStat(context, AppStrings.profile.weight(lang), '${user.weight.round()} kg'),
+                        _buildProfileStat(context, AppStrings.profile.weight(lang), weightDisplay),
                         Container(height: 32, width: 1, color: theme.colorScheme.onSurface.withOpacity(0.1)),
-                        _buildProfileStat(context, AppStrings.profile.height(lang), '${user.height.round()} cm'),
+                        _buildProfileStat(context, AppStrings.profile.height(lang), heightDisplay),
                         Container(height: 32, width: 1, color: theme.colorScheme.onSurface.withOpacity(0.1)),
                         Column(
                           children: [
@@ -158,8 +172,8 @@ class SettingsScreen extends ConsumerWidget {
                   context,
                   icon: Icons.monitor_weight_outlined,
                   title: AppStrings.goals.updateWeight(lang),
-                  subtitle: '${user?.weight.round() ?? 0} kg',
-                  onTap: () => _showWeightDialog(context, ref),
+                  subtitle: useLb ? '${_kgToLb(user?.weight ?? 0).toStringAsFixed(1)} lb' : '${user?.weight.round() ?? 0} kg',
+                  onTap: () => _showWeightDialog(context, ref, useLb),
                 ),
               ],
             ),
@@ -258,10 +272,20 @@ class SettingsScreen extends ConsumerWidget {
           // ==========================================
           _buildSettingsCard(
             context,
-            child: ListTile(
-              leading: const Icon(Icons.logout, color: Colors.redAccent),
-              title: Text(AppStrings.settings.logout(lang), style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600)),
-              onTap: () => _showLogoutDialog(context, ref),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.logout, color: Colors.blueAccent),
+                  title: Text(AppStrings.settings.logout(lang), style: const TextStyle(color: Colors.blueAccent, fontWeight: FontWeight.w600)),
+                  onTap: () => _showLogoutDialog(context, ref),
+                ),
+                const Divider(height: 1, indent: 56),
+                ListTile(
+                  leading: const Icon(Icons.delete_forever, color: Colors.redAccent),
+                  title: const Text('Eliminar Cuenta', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600)),
+                  onTap: () => _showDeleteAccountDialog(context, ref),
+                ),
+              ],
             ),
           ),
 
@@ -270,7 +294,7 @@ class SettingsScreen extends ConsumerWidget {
             child: Column(
               children: [
                 Text(
-                  'NutriApp Pro',
+                  'Weightloss Professional Nutrition',
                   style: theme.textTheme.bodyLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: theme.colorScheme.onSurface,
@@ -454,11 +478,13 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  void _showWeightDialog(BuildContext context, WidgetRef ref) {
+  void _showWeightDialog(BuildContext context, WidgetRef ref, [bool useLb = false]) {
     final user = ref.read(authProvider).user;
     if (user == null) return;
 
-    final weightController = TextEditingController(text: user.weight.toString());
+    final displayWeight = useLb ? _kgToLb(user.weight).toStringAsFixed(1) : user.weight.toString();
+    final weightController = TextEditingController(text: displayWeight);
+    final unitLabel = useLb ? 'lb' : 'kg';
 
     showDialog(
       context: context,
@@ -469,8 +495,8 @@ class SettingsScreen extends ConsumerWidget {
           controller: weightController,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
-            labelText: 'Peso (kg)',
-            suffixText: 'kg',
+            labelText: 'Peso ($unitLabel)',
+            suffixText: unitLabel,
             filled: true,
             fillColor: Theme.of(context).colorScheme.surface,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -483,9 +509,11 @@ class SettingsScreen extends ConsumerWidget {
           ),
           ElevatedButton(
             onPressed: () {
-              final newWeight = double.tryParse(weightController.text);
-              if (newWeight != null && newWeight > 0) {
-                final updated = user.copyWith(weight: newWeight);
+              final inputVal = double.tryParse(weightController.text);
+              if (inputVal != null && inputVal > 0) {
+                // Always store internally as kg
+                final kgValue = useLb ? _lbToKg(inputVal) : inputVal;
+                final updated = user.copyWith(weight: kgValue);
                 ref.read(authProvider.notifier).completeQuestionnaire(updated);
               }
               Navigator.pop(ctx);
@@ -514,6 +542,29 @@ class SettingsScreen extends ConsumerWidget {
               ref.read(authProvider.notifier).signOut();
             },
             child: const Text('Cerrar Sesión', style: TextStyle(color: Colors.redAccent)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showDeleteAccountDialog(BuildContext context, WidgetRef ref) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar Cuenta'),
+        content: const Text('¿Estás seguro de que deseas eliminar tu cuenta permanentemente? Todos tus datos se perderán y no podrán ser recuperados.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ref.read(authProvider.notifier).deleteAccount();
+            },
+            child: const Text('Eliminar', style: TextStyle(color: Colors.redAccent)),
           ),
         ],
       ),

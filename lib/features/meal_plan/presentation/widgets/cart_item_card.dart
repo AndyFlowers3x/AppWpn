@@ -58,7 +58,7 @@ class CartItemCard extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${cartItem.quantity.toStringAsFixed(0)} ${food.unit}',
+                  '${food.unit == 'unidad' ? cartItem.quantity.toStringAsFixed(0) : cartItem.quantity.toStringAsFixed(1)} ${food.unit == 'unidad' ? food.unit : 'lb'}',
                   style: TextStyle(color: Colors.grey[600], fontSize: 14),
                 ),
               ],
@@ -70,19 +70,19 @@ class CartItemCard extends ConsumerWidget {
             children: [
               _buildControlBtn(
                 Icons.remove_rounded,
-                () => ref.read(cartProvider.notifier).updateQuantity(cartItem.id, cartItem.quantity - (food.unit == 'unidad' ? 1 : 50)),
+                () => ref.read(cartProvider.notifier).updateQuantity(cartItem.id, cartItem.quantity - (food.unit == 'unidad' ? 1 : 0.5)),
               ),
               Container(
                 width: 40,
                 alignment: Alignment.center,
                 child: Text(
-                  cartItem.quantity.toStringAsFixed(0),
+                  food.unit == 'unidad' ? cartItem.quantity.toStringAsFixed(0) : cartItem.quantity.toStringAsFixed(1),
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
               ),
               _buildControlBtn(
                 Icons.add_rounded,
-                () => ref.read(cartProvider.notifier).updateQuantity(cartItem.id, cartItem.quantity + (food.unit == 'unidad' ? 1 : 100)),
+                () => ref.read(cartProvider.notifier).updateQuantity(cartItem.id, cartItem.quantity + (food.unit == 'unidad' ? 1 : 0.5)),
               ),
               const SizedBox(width: 8),
               IconButton(

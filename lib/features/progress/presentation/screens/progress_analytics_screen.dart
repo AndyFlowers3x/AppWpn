@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/nutrition_exports.dart';
+import '../../../../features/hydration/presentation/providers/hydration_provider.dart';
 
 /// Pantalla de análisis de progreso histórico
 class ProgressAnalyticsScreen extends ConsumerWidget {
@@ -23,8 +24,8 @@ class ProgressAnalyticsScreen extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () async {
-          await ref.refresh(progressSummaryProvider.future);
-          await ref.refresh(nutritionPatternsProvider.future);
+          ref.invalidate(progressSummaryProvider);
+          ref.invalidate(nutritionPatternsProvider);
           await ref.read(historicalProgressProvider.notifier).refresh();
         },
         child: SingleChildScrollView(
@@ -56,6 +57,10 @@ class ProgressAnalyticsScreen extends ConsumerWidget {
       children: [
         // Resumen Semanal
         _buildWeeklySummary(context, summary),
+        const SizedBox(height: 20),
+
+        // Hidratación Semanal (NUEVO)
+        _buildHydrationSummary(context, ref),
         const SizedBox(height: 20),
 
         // Tendencia
@@ -143,7 +148,7 @@ class ProgressAnalyticsScreen extends ConsumerWidget {
                   'Calorías Promedio',
                   '${weekly.averageCalories} kcal',
                   Colors.blue,
-                  Icons.fire_truck,
+                  Icons.whatshot_rounded,
                 ),
                 _buildStatCard(
                   'Proteína Promedio',
@@ -566,6 +571,72 @@ class ProgressAnalyticsScreen extends ConsumerWidget {
             textAlign: TextAlign.center,
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildHydrationSummary(BuildContext context, WidgetRef ref) {
+    final hydrationState = ref.watch(hydrationProvider);
+    final theme = Theme.of(context);
+
+    // Concept data for the weekly view
+    final days = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+    final data = [2000.0, 1800.0, 2500.0, 2200.0, 2100.0, 2400.0, hydrationState.currentMl];
+
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Hidratación Semanal (ml)',
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const Icon(Icons.water_drop_rounded, color: Colors.blueAccent),
+              ],
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              height: 100,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: List.generate(7, (index) {
+                  final barHeight = (data[index] / 3000 * 80).clamp(4.0, 80.0);
+                  final isToday = index == 6;
+                  return Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Container(
+                        width: 14,
+                        height: barHeight,
+                        decoration: BoxDecoration(
+                          color: isToday ? Colors.blueAccent : Colors.blueAccent.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        days[index],
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+                          color: isToday ? theme.colorScheme.primary : Colors.grey,
+                        ),
+                      ),
+                    ],
+                  );
+                }),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

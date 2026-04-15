@@ -21,7 +21,7 @@ class ManualMealForm extends ConsumerStatefulWidget {
 class _ManualMealFormState extends ConsumerState<ManualMealForm> {
   String _searchQuery = '';
   FoodItemModel? _selectedFood;
-  final TextEditingController _quantityController = TextEditingController(text: '100');
+  final TextEditingController _quantityController = TextEditingController(text: '1');
 
   @override
   void dispose() {
@@ -181,7 +181,7 @@ class _ManualMealFormState extends ConsumerState<ManualMealForm> {
                     color: Theme.of(context).primaryColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Text('g / ml', style: TextStyle(fontWeight: FontWeight.bold)),
+                  child: const Text('lb', style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
@@ -205,7 +205,8 @@ class _ManualMealFormState extends ConsumerState<ManualMealForm> {
 
   Widget _buildCalculatedMacros() {
     final quantity = double.tryParse(_quantityController.text) ?? 0;
-    final factor = quantity / 100;
+    // Database values are per 100g. 1 lb = 453.592g. So portion factor = quantity * 4.53592
+    final factor = quantity * 4.53592;
     
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,

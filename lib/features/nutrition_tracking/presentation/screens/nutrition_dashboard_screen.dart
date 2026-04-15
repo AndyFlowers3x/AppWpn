@@ -35,19 +35,19 @@ List<Insight> generateInsights(ComputedTotals computed, DailyTargets targets) {
   final calRatio = computed.currentCalories / targets.targetCalories;
   if (calRatio > 1.1) {
     insights.add(Insight(
-      message: "Hoy superaste tu meta calórica (${computed.currentCalories}/${targets.targetCalories} kcal). Intenta priorizar alimentos bajos en densidad calórica mañana.",
+      message: "Hoy superaste tu meta de energía (${computed.currentCalories}/${targets.targetCalories}). Intenta priorizar alimentos más equilibrados mañana.",
       type: InsightType.warning,
       icon: Icons.warning_amber_rounded,
     ));
   } else if (calRatio >= 0.85 && calRatio <= 1.1) {
     insights.add(Insight(
-      message: "¡Buen progreso en calorías! Llevas ${computed.currentCalories} de ${targets.targetCalories} kcal. ¡Sigue así!",
+      message: "¡Buen progreso en tu balance general! Llevas ${computed.currentCalories} de ${targets.targetCalories}. ¡Sigue así!",
       type: InsightType.success,
       icon: Icons.check_circle_outline,
     ));
   } else if (calRatio < 0.5 && computed.mealCount > 0) {
     insights.add(Insight(
-      message: "Estás bajo en calorías hoy (${computed.currentCalories}/${targets.targetCalories}). Considera aumentar tu ingesta para mantener tu energía.",
+      message: "Estás bajo en tu meta de energía hoy (${computed.currentCalories}/${targets.targetCalories}). Considera aumentar tu ingesta para mantener tu energía.",
       type: InsightType.tip,
       icon: Icons.lightbulb_outline,
     ));
@@ -214,18 +214,6 @@ class NutritionDashboardScreen extends ConsumerWidget {
             Expanded(
               child: _statusCard(
                 context,
-                title: 'Calorías',
-                value: '${computed.currentCalories}',
-                target: '${targets.targetCalories}',
-                progress: targets.targetCalories > 0 ? (computed.currentCalories / targets.targetCalories).clamp(0.0, 1.0) : 0.0,
-                color: const Color(0xFF5E5CE6),
-                icon: Icons.local_fire_department_rounded,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _statusCard(
-                context,
                 title: 'Proteína',
                 value: '${computed.currentProtein.round()}g',
                 target: '${targets.targetProtein.round()}g',
@@ -234,11 +222,7 @@ class NutritionDashboardScreen extends ConsumerWidget {
                 icon: Icons.fitness_center_rounded,
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
+            const SizedBox(width: 12),
             Expanded(
               child: _statusCard(
                 context,
@@ -250,7 +234,11 @@ class NutritionDashboardScreen extends ConsumerWidget {
                 icon: Icons.grain_rounded,
               ),
             ),
-            const SizedBox(width: 12),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
             Expanded(
               child: _statusCard(
                 context,
@@ -260,6 +248,18 @@ class NutritionDashboardScreen extends ConsumerWidget {
                 progress: targets.targetFat > 0 ? (computed.currentFat / targets.targetFat).clamp(0.0, 1.0) : 0.0,
                 color: const Color(0xFFFF375F),
                 icon: Icons.water_drop_rounded,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _statusCard(
+                context,
+                title: 'Hidratación',
+                value: '${computed.currentHydrationMl.round()} ml',
+                target: '${computed.targetHydrationMl.round()} ml',
+                progress: computed.targetHydrationMl > 0 ? (computed.currentHydrationMl / computed.targetHydrationMl).clamp(0.0, 1.0) : 0.0,
+                color: const Color(0xFF64D2FF),
+                icon: Icons.local_drink_rounded,
               ),
             ),
           ],
@@ -526,7 +526,7 @@ class NutritionDashboardScreen extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    '${entry.quantityGrams.round()}g · ${entry.scaledCalories} kcal',
+                    '${entry.quantityGrams.round()}g',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurface.withOpacity(0.6),
                     ),

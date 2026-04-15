@@ -60,20 +60,28 @@ final cartNutritionProvider = Provider<Map<String, double>>((ref) {
   final cartItems = ref.watch(cartProvider);
   double totalCalories = 0;
   double totalProtein = 0;
+  double totalCarbs = 0;
+  double totalFats = 0;
   
   for (final item in cartItems) {
     if (item.food.unit == 'unidad') {
       totalCalories += item.food.calories * item.quantity;
       totalProtein += item.food.protein * item.quantity;
+      totalCarbs += item.food.carbs * item.quantity;
+      totalFats += item.food.fats * item.quantity;
     } else {
-      totalCalories += (item.food.calories * item.quantity / 100);
-      totalProtein += (item.food.protein * item.quantity / 100);
+      totalCalories += (item.food.calories * item.quantity * 4.53592);
+      totalProtein += (item.food.protein * item.quantity * 4.53592);
+      totalCarbs += (item.food.carbs * item.quantity * 4.53592);
+      totalFats += (item.food.fats * item.quantity * 4.53592);
     }
   }
   
   return {
     'calories': totalCalories,
     'protein': totalProtein,
+    'carbs': totalCarbs,
+    'fats': totalFats,
   };
 });
 

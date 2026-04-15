@@ -23,7 +23,9 @@ dependencies:
   shared_preferences: ^2.2.3
   google_generative_ai: ^0.4.7
   flutter_local_notifications: ^18.0.1
-  google_sign_in: ^7.2.0
+  google_sign_in: ^6.2.1
+  supabase_flutter: ^2.6.0
+  flutter_dotenv: ^5.1.0
   image_picker: ^1.0.7
   flutter_localizations:
     sdk: flutter
@@ -32,13 +34,20 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^6.0.0
+  flutter_lints: ^3.0.0
+  flutter_launcher_icons: ^0.13.1
 
 flutter:
   uses-material-design: true
 
   assets:
     - assets/logo.png
+    - assets/icon_app.png
+    - .env
 
-google_sign_in: ^6.2.1
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: true
+  image_path: "assets/icon_app.png"
+  min_sdk_android: 21
 

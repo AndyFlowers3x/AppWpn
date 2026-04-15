@@ -18,7 +18,7 @@ class _QuantitySelectorModalState extends State<QuantitySelectorModal> {
   @override
   void initState() {
     super.initState();
-    _quantity = widget.food.unit == 'unidad' ? 1 : 100;
+    _quantity = widget.food.unit == 'unidad' ? 1 : 0.5;
   }
 
   @override
@@ -49,7 +49,7 @@ class _QuantitySelectorModalState extends State<QuantitySelectorModal> {
                       if (widget.food.unit == 'unidad') {
                         if (_quantity > 1) _quantity--;
                       } else {
-                        if (_quantity > 50) _quantity -= 50;
+                        if (_quantity > 0.5) _quantity -= 0.5;
                       }
                     });
                   }),
@@ -57,11 +57,11 @@ class _QuantitySelectorModalState extends State<QuantitySelectorModal> {
                   Column(
                     children: [
                       Text(
-                        _quantity.toStringAsFixed(0),
+                        widget.food.unit == 'unidad' ? _quantity.toStringAsFixed(0) : _quantity.toStringAsFixed(1),
                         style: const TextStyle(fontSize: 48, fontWeight: FontWeight.bold),
                       ),
                       Text(
-                        widget.food.unit,
+                        widget.food.unit == 'unidad' ? widget.food.unit : 'lb',
                         style: const TextStyle(fontSize: 18, color: Colors.grey),
                       ),
                     ],
@@ -72,7 +72,7 @@ class _QuantitySelectorModalState extends State<QuantitySelectorModal> {
                       if (widget.food.unit == 'unidad') {
                         _quantity++;
                       } else {
-                        _quantity += 50;
+                        _quantity += 0.5;
                       }
                     });
                   }),

@@ -7,6 +7,7 @@ import '../../../../shared/models/food_item.dart';
 class DayPlanWidget extends ConsumerStatefulWidget {
   final int dayIndex;
   final DailyMealPlanModel dayPlan;
+  final bool isCompleted;
   final Function(int mealIndex) onAddFood;
   final Function(int mealIndex, String itemId) onRemoveFood;
 
@@ -14,6 +15,7 @@ class DayPlanWidget extends ConsumerStatefulWidget {
     Key? key,
     required this.dayIndex,
     required this.dayPlan,
+    this.isCompleted = false,
     required this.onAddFood,
     required this.onRemoveFood,
   }) : super(key: key);
@@ -52,7 +54,7 @@ class _DayPlanWidgetState extends ConsumerState<DayPlanWidget> {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  '${widget.dayPlan.totalCalories.toStringAsFixed(0)} / ${widget.dayPlan.targetCalories.toStringAsFixed(0)} kcal',
+                  '${widget.dayPlan.totalProtein.toStringAsFixed(1)}p | ${widget.dayPlan.totalCarbs.toStringAsFixed(1)}c | ${widget.dayPlan.totalFats.toStringAsFixed(1)}g',
                   style: TextStyle(
                     color: theme.colorScheme.primary,
                     fontWeight: FontWeight.bold,
@@ -70,6 +72,7 @@ class _DayPlanWidgetState extends ConsumerState<DayPlanWidget> {
             return _MealSection(
               meal: meal,
               confirmedItems: _confirmedItems,
+              isCompleted: widget.isCompleted,
               onAddFood: () => widget.onAddFood(mIndex),
               onRemoveFood: (itemId) => widget.onRemoveFood(mIndex, itemId),
               onConfirmItem: (CartItemModel item) {
@@ -92,10 +95,12 @@ class _DayPlanWidgetState extends ConsumerState<DayPlanWidget> {
                   servingSize: item.quantity,
                 );
 
-                ref.read(dailyMealsProvider.notifier).addFoodWithQuantity(foodItem, item.quantity);
+                // Convert lb to grams for the daily dashboard
+                final quantityInGrams = item.quantity * 453.592;
+                ref.read(dailyMealsProvider.notifier).addFoodWithQuantity(foodItem, quantityInGrams);
 
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text('✅ ${item.food.name} registrado (${item.quantity.round()}g)'),
+                  content: Text('✅ ${item.food.name} registrado (${item.quantity.toStringAsFixed(1)} lb)'),
                   duration: const Duration(seconds: 2),
                   behavior: SnackBarBehavior.floating,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -114,6 +119,7 @@ class _DayPlanWidgetState extends ConsumerState<DayPlanWidget> {
 class _MealSection extends StatelessWidget {
   final MealModel meal;
   final Set<String> confirmedItems;
+  final bool isCompleted;
   final VoidCallback onAddFood;
   final Function(String) onRemoveFood;
   final Function(CartItemModel) onConfirmItem;
@@ -121,6 +127,7 @@ class _MealSection extends StatelessWidget {
   const _MealSection({
     required this.meal,
     required this.confirmedItems,
+    this.isCompleted = false,
     required this.onAddFood,
     required this.onRemoveFood,
     required this.onConfirmItem,
@@ -146,7 +153,7 @@ class _MealSection extends StatelessWidget {
                 ),
               ),
               Text(
-                '${meal.totalCalories.toStringAsFixed(0)} kcal',
+                'P: ${meal.totalProtein.toStringAsFixed(1)} | C: ${meal.totalCarbs.toStringAsFixed(1)} | G: ${meal.totalFats.toStringAsFixed(1)}',
                 style: TextStyle(
                   color: theme.colorScheme.onSurface.withOpacity(0.5),
                   fontWeight: FontWeight.bold,
@@ -167,6 +174,10 @@ class _MealSection extends StatelessWidget {
           else
             ...meal.items.map((item) {
               final isConfirmed = confirmedItems.contains(item.id);
+              final pMacro = (item.food.protein * item.quantity * 4.53592).toStringAsFixed(1);
+              final cMacro = (item.food.carbs * item.quantity * 4.53592).toStringAsFixed(1);
+              final fMacro = (item.food.fats * item.quantity * 4.53592).toStringAsFixed(1);
+
               return Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
@@ -188,46 +199,55 @@ class _MealSection extends StatelessWidget {
                     decoration: isConfirmed ? TextDecoration.lineThrough : null,
                   )),
                   subtitle: Text(
-                    '${item.quantity.round()}g · ${(item.food.calories * item.quantity / 100).round()} kcal',
+                    '${item.quantity.toStringAsFixed(1)} lb · P: $pMacro | C: $cMacro | G: $fMacro',
                     style: TextStyle(
                       color: theme.colorScheme.onSurface.withOpacity(0.5),
                       fontSize: 12,
                     ),
                   ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Confirm button
-                      IconButton(
-                        icon: Icon(
-                          isConfirmed ? Icons.check_circle : Icons.check_circle_outline,
-                          color: isConfirmed ? Colors.green : theme.colorScheme.onSurface.withOpacity(0.3),
+                  trailing: isCompleted
+                      ? Icon(Icons.lock, color: theme.colorScheme.onSurface.withOpacity(0.3), size: 20)
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Confirm button
+                            IconButton(
+                              icon: Icon(
+                                isConfirmed ? Icons.check_circle : Icons.check_circle_outline,
+                                color: isConfirmed ? Colors.green : theme.colorScheme.onSurface.withOpacity(0.3),
+                              ),
+                              onPressed: () => onConfirmItem(item),
+                              tooltip: isConfirmed ? 'Confirmado' : 'Confirmar consumo',
+                            ),
+                            // Remove button
+                            IconButton(
+                              icon: Icon(Icons.close, size: 18, color: Colors.red.withOpacity(0.6)),
+                              onPressed: () => onRemoveFood(item.id),
+                            ),
+                          ],
                         ),
-                        onPressed: () => onConfirmItem(item),
-                        tooltip: isConfirmed ? 'Confirmado' : 'Confirmar consumo',
-                      ),
-                      // Remove button
-                      IconButton(
-                        icon: Icon(Icons.close, size: 18, color: Colors.red.withOpacity(0.6)),
-                        onPressed: () => onRemoveFood(item.id),
-                      ),
-                    ],
-                  ),
                 ),
               );
             }).toList(),
           
-          const SizedBox(height: 8),
-          Center(
-            child: TextButton.icon(
-              onPressed: onAddFood,
-              icon: const Icon(Icons.add_circle_outline),
-              label: Text('Agregar a ${meal.name}'),
-              style: TextButton.styleFrom(
-                foregroundColor: theme.colorScheme.primary,
+          if (!isCompleted) ...[
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton.icon(
+                onPressed: onAddFood,
+                icon: const Icon(Icons.add_circle_outline),
+                label: Text('Agregar a ${meal.name}'),
+                style: TextButton.styleFrom(
+                  foregroundColor: theme.colorScheme.primary,
+                ),
               ),
-            ),
-          )
+            )
+          ] else ...[
+            const SizedBox(height: 8),
+            Center(
+              child: Text('Plan Cerrado 🔒', style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4))),
+            )
+          ],
         ],
       ),
     );
