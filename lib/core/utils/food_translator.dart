@@ -5,39 +5,63 @@ class FoodTranslator {
 
     'Pechuga de pollo': {
   AppLanguage.en: 'Chicken breast',
+  AppLanguage.fr: 'Blanc de poulet',
+  AppLanguage.it: 'Petto di pollo',
 },
 'Carne de res magra': {
   AppLanguage.en: 'Lean beef',
+  AppLanguage.fr: 'Bœuf maigre',
+  AppLanguage.it: 'Manzo magro',
 },
 'Atún en lata': {
   AppLanguage.en: 'Canned tuna',
+  AppLanguage.fr: 'Thon en conserve',
+  AppLanguage.it: 'Tonno in scatola',
 },
 'Huevo (1 ud)': {
   AppLanguage.en: 'Egg',
+  AppLanguage.fr: 'Œuf',
+  AppLanguage.it: 'Uovo',
 },
 'Clara de huevo': {
   AppLanguage.en: 'Egg white',
+  AppLanguage.fr: 'Blanc d’œuf',
+  AppLanguage.it: 'Albume',
 },
 'Salmón': {
   AppLanguage.en: 'Salmon',
+  AppLanguage.fr: 'Saumon',
+  AppLanguage.it: 'Salmone',
 },
 'Tofu': {
   AppLanguage.en: 'Tofu',
+  AppLanguage.fr: 'Tofu',
+  AppLanguage.it: 'Tofu',
 },
 'Pavo magro': {
   AppLanguage.en: 'Lean turkey',
+  AppLanguage.fr: 'Dinde maigre',
+  AppLanguage.it: 'Tacchino magro',
 },
 'Lentejas (100g)': {
   AppLanguage.en: 'Lentils',
+  AppLanguage.fr: 'Lentilles',
+  AppLanguage.it: 'Lenticchie',
 },
 'Garbanzos': {
   AppLanguage.en: 'Chickpeas',
+  AppLanguage.fr: 'Pois chiches',
+  AppLanguage.it: 'Ceci',
 },
 'Camarones': {
   AppLanguage.en: 'Shrimp',
+  AppLanguage.fr: 'Crevettes',
+  AppLanguage.it: 'Gamberetti',
 },
 'Filete de tilapia': {
   AppLanguage.en: 'Tilapia fillet',
+  AppLanguage.fr: 'Filet de tilapia',
+  AppLanguage.it: 'Filetto di tilapia',
 },
 
     // FRUTAS
@@ -145,54 +169,88 @@ class FoodTranslator {
     },
     'Arroz blanco': {
   AppLanguage.en: 'White rice',
+  AppLanguage.fr: 'Riz blanc',
+  AppLanguage.it: 'Riso bianco',
 },
 'Arroz integral': {
   AppLanguage.en: 'Brown rice',
+  AppLanguage.fr: 'Riz complet',
+  AppLanguage.it: 'Riso integrale',
 },
 'Avena (100g)': {
   AppLanguage.en: 'Oats',
+  AppLanguage.fr: 'Avoine',
+  AppLanguage.it: 'Avena',
 },
 'Quinoa': {
   AppLanguage.en: 'Quinoa',
+  AppLanguage.fr: 'Quinoa',
+  AppLanguage.it: 'Quinoa',
 },
 'Pasta cocida': {
   AppLanguage.en: 'Cooked pasta',
+  AppLanguage.fr: 'Pâtes cuites',
+  AppLanguage.it: 'Pasta cotta',
 },
 'Pan integral': {
   AppLanguage.en: 'Whole bread',
+  AppLanguage.fr: 'Pain complet',
+  AppLanguage.it: 'Pane integrale',
 },
 'Pan blanco': {
   AppLanguage.en: 'White bread',
+  AppLanguage.fr: 'Pain blanc',
+  AppLanguage.it: 'Pane bianco',
 },
 'Tortilla de maíz': {
   AppLanguage.en: 'Corn tortilla',
+  AppLanguage.fr: 'Tortilla de maïs',
+  AppLanguage.it: 'Tortilla di mais',
 },
 'Amaranto': {
   AppLanguage.en: 'Amaranth',
+  AppLanguage.fr: 'Amarante',
+  AppLanguage.it: 'Amaranto',
 },
 'Cereal de maíz': {
   AppLanguage.en: 'Corn cereal',
+  AppLanguage.fr: 'Céréales de maïs',
+  AppLanguage.it: 'Cereali di mais',
 },
 'Leche entera': {
   AppLanguage.en: 'Whole milk',
+  AppLanguage.fr: 'Lait entier',
+  AppLanguage.it: 'Latte intero',
 },
 'Leche descremada': {
   AppLanguage.en: 'Skim milk',
+  AppLanguage.fr: 'Lait écrémé',
+  AppLanguage.it: 'Latte scremato',
 },
 'Yogurt griego': {
   AppLanguage.en: 'Greek yogurt',
+  AppLanguage.fr: 'Yaourt grec',
+  AppLanguage.it: 'Yogurt greco',
 },
 'Queso panela': {
   AppLanguage.en: 'Panela cheese',
+  AppLanguage.fr: 'Fromage panela',
+  AppLanguage.it: 'Formaggio panela',
 },
 'Queso oaxaca': {
   AppLanguage.en: 'Oaxaca cheese',
+  AppLanguage.fr: 'Fromage oaxaca',
+  AppLanguage.it: 'Formaggio oaxaca',
 },
 'Requesón': {
   AppLanguage.en: 'Cottage cheese',
+  AppLanguage.fr: 'Ricotta',
+  AppLanguage.it: 'Ricotta',
 },
 'Mantequilla': {
   AppLanguage.en: 'Butter',
+  AppLanguage.fr: 'Beurre',
+  AppLanguage.it: 'Burro',
 },
 'Almendras': {
   AppLanguage.en: 'Almonds',
@@ -220,15 +278,23 @@ class FoodTranslator {
 },
 'Agua natural': {
   AppLanguage.en: 'Water',
+  AppLanguage.fr: 'Eau',
+  AppLanguage.it: 'Acqua',
 },
 'Café negro': {
   AppLanguage.en: 'Black coffee',
+  AppLanguage.fr: 'Café noir',
+  AppLanguage.it: 'Caffè nero',
 },
 'Té verde': {
   AppLanguage.en: 'Green tea',
+  AppLanguage.fr: 'Thé vert',
+  AppLanguage.it: 'Tè verde',
 },
 'Jugo de naranja': {
   AppLanguage.en: 'Orange juice',
+  AppLanguage.fr: 'Jus d’orange',
+  AppLanguage.it: 'Succo d’arancia',
 },
 'Batido de proteína': {
   AppLanguage.en: 'Protein shake',

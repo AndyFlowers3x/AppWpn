@@ -3,20 +3,20 @@ import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
   // Brand Colors
-  static const Color primaryColor = Color(0xFF4CAF50); // Soft Green
-  static const Color secondaryColor = Color(0xFF81C784);
+  static const Color primaryColor = Color(0xFF00C853); // Vibrant Modern Green
+  static const Color secondaryColor = Color(0xFF00E676);
   
   // Light Theme Colors
-  static const Color lightBackgroundColor = Color(0xFFFFFFFF);
-  static const Color lightSurfaceColor = Color(0xFFF5F5F5);
-  static const Color lightTextPrimary = Color(0xFF222222);
-  static const Color lightTextSecondary = Color(0xFF666666);
+  static const Color lightBackgroundColor = Color(0xFFF8F9FA); // Softer light bg
+  static const Color lightSurfaceColor = Color(0xFFFFFFFF);
+  static const Color lightTextPrimary = Color(0xFF1F2937); // Tailored dark gray
+  static const Color lightTextSecondary = Color(0xFF6B7280);
   
   // Dark Theme Colors
-  static const Color darkBackgroundColor = Color(0xFF121212);
-  static const Color darkSurfaceColor = Color(0xFF1E1E1E);
-  static const Color darkTextPrimary = Color(0xFFF5F5F5);
-  static const Color darkTextSecondary = Color(0xFFAAAAAA);
+  static const Color darkBackgroundColor = Color(0xFF0F172A); // Modern deep blue-slate
+  static const Color darkSurfaceColor = Color(0xFF1E293B);
+  static const Color darkTextPrimary = Color(0xFFF8FAFC);
+  static const Color darkTextSecondary = Color(0xFF94A3B8);
 
   static ThemeData get lightTheme {
     return ThemeData(
@@ -32,11 +32,11 @@ class AppTheme {
         onSurface: lightTextPrimary,
       ),
       scaffoldBackgroundColor: lightBackgroundColor,
-      textTheme: GoogleFonts.interTextTheme(ThemeData.light().textTheme).copyWith(
-        titleLarge: TextStyle(color: lightTextPrimary, fontWeight: FontWeight.bold, fontSize: 22),
-        titleMedium: TextStyle(color: lightTextPrimary, fontWeight: FontWeight.w600, fontSize: 18),
-        bodyLarge: TextStyle(color: lightTextPrimary, fontSize: 16),
-        bodyMedium: TextStyle(color: lightTextSecondary, fontSize: 14),
+      textTheme: GoogleFonts.outfitTextTheme(ThemeData.light().textTheme).copyWith(
+        titleLarge: TextStyle(color: lightTextPrimary, fontWeight: FontWeight.w800, fontSize: 24, letterSpacing: -0.5),
+        titleMedium: TextStyle(color: lightTextPrimary, fontWeight: FontWeight.w700, fontSize: 18, letterSpacing: -0.3),
+        bodyLarge: TextStyle(color: lightTextPrimary, fontSize: 16, fontWeight: FontWeight.w500),
+        bodyMedium: TextStyle(color: lightTextSecondary, fontSize: 14, fontWeight: FontWeight.w400),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: lightBackgroundColor,
@@ -50,11 +50,11 @@ class AppTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        color: Colors.white,
-        elevation: 0,
+        color: lightSurfaceColor,
+        elevation: 4,
+        shadowColor: Colors.black.withOpacity(0.05),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Colors.grey.withOpacity(0.1), width: 1),
+          borderRadius: BorderRadius.circular(20),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -87,11 +87,11 @@ class AppTheme {
         onSurface: darkTextPrimary,
       ),
       scaffoldBackgroundColor: darkBackgroundColor,
-      textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme).copyWith(
-        titleLarge: TextStyle(color: darkTextPrimary, fontWeight: FontWeight.bold, fontSize: 22),
-        titleMedium: TextStyle(color: darkTextPrimary, fontWeight: FontWeight.w600, fontSize: 18),
-        bodyLarge: TextStyle(color: darkTextPrimary, fontSize: 16),
-        bodyMedium: TextStyle(color: darkTextSecondary, fontSize: 14),
+      textTheme: GoogleFonts.outfitTextTheme(ThemeData.dark().textTheme).copyWith(
+        titleLarge: TextStyle(color: darkTextPrimary, fontWeight: FontWeight.w800, fontSize: 24, letterSpacing: -0.5),
+        titleMedium: TextStyle(color: darkTextPrimary, fontWeight: FontWeight.w700, fontSize: 18, letterSpacing: -0.3),
+        bodyLarge: TextStyle(color: darkTextPrimary, fontSize: 16, fontWeight: FontWeight.w500),
+        bodyMedium: TextStyle(color: darkTextSecondary, fontSize: 14, fontWeight: FontWeight.w400),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: darkBackgroundColor,
@@ -106,9 +106,10 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: darkSurfaceColor,
-        elevation: 0,
+        elevation: 4,
+        shadowColor: Colors.black.withOpacity(0.2),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(

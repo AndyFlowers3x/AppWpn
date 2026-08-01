@@ -51,17 +51,17 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
 
     final mockBreakfast = Meal(
       id: 'm1',
-      type: 'Desayuno',
+      type: 'Breakfast',
       date: DateTime.now(),
       foods: [
         FoodItem(
           id: 'f1',
-          name: 'Avena con manzana',
+          name: 'Oatmeal with apple',
           calories: 320,
           protein: 12,
           carbs: 54,
           fat: 6,
-          category: 'Cereales',
+          category: 'Cereals',
         ),
       ],
     );

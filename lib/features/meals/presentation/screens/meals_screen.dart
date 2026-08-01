@@ -19,6 +19,18 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
+  // 5 generic products
+  final List<String> _productNames = [
+    'Product 1', 'Product 2', 'Product 3', 'Product 4', 'Product 5'
+  ];
+  late List<int> _productQty;
+
+  @override
+  void initState() {
+    super.initState();
+    _productQty = List.filled(5, 0);
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -37,10 +49,10 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
         builder: (ctx, setDialogState) {
 
           final grams = quantity * 453.59;
-          final previewCal = ((food.calories / 100) * grams).round();
-          final previewP = ((food.protein / 100) * grams);
-          final previewC = ((food.carbs / 100) * grams);
-          final previewF = ((food.fat / 100) * grams);
+          final previewCal = ((food.calories / food.servingSize) * grams).round();
+          final previewP = ((food.protein / food.servingSize) * grams);
+          final previewC = ((food.carbs / food.servingSize) * grams);
+          final previewF = ((food.fat / food.servingSize) * grams);
 
           return AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -85,7 +97,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
                     labelText: AppStrings.meals.quantity(lang),
-                    suffixText: 'lb',
+                    suffixText: food.servingSize == 1.0 ? 'serving' : 'lb',
                   ),
                   onChanged: (val) {
                     setDialogState(() {
@@ -199,6 +211,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
               ),
             ),
 
+
             // --- SEARCH AND FILTER SECTION ---
             SliverToBoxAdapter(
               child: FadeInWidget(
@@ -207,7 +220,6 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
               ),
             ),
 
-            // --- FOOD DATABASE LIST ---
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
               sliver: foodList.isEmpty
@@ -231,7 +243,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                           final food = foodList[index];
                           return FadeInWidget(
                             delay: Duration(milliseconds: 100 + (index * 50).clamp(0, 300)),
-                            child: _buildFoodItemCard(context, food,lang),
+                            child: _buildFoodItemCard(context, food, lang),
                           );
                         },
                         childCount: foodList.length,
@@ -284,10 +296,10 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text('${computed.currentCarbs.round()}', style: theme.textTheme.titleMedium?.copyWith(
+                            Text('${(computed.currentCarbs * 0.15).round()}', style: theme.textTheme.titleMedium?.copyWith(
                               color: theme.colorScheme.onSurface,
                             )),
-                            Text(AppStrings.dash.carbs(lang), style: theme.textTheme.bodySmall?.copyWith(
+                            Text('Fiber', style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurface.withOpacity(0.6),
                             )),
                           ],
@@ -396,7 +408,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
               Text(AppStrings.meals.today(lang), style: theme.textTheme.titleMedium?.copyWith(
                 color: theme.colorScheme.onSurface,
               )),
-              Text('${meals.length} items', style: theme.textTheme.bodySmall?.copyWith(
+              Text('${meals.length} ${AppStrings.meals.items(lang)}', style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurface.withOpacity(0.6),
               )),
             ],
@@ -443,7 +455,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
   ),
 ),
                                     Text(
-  '${entry.scaledCarbs.toStringAsFixed(1)}g carbs',
+  '${entry.scaledCarbs.toStringAsFixed(1)}g ${AppStrings.meals.carbs(lang)}',
   style: const TextStyle(
     color: Colors.green,
     fontSize: 10,
@@ -457,17 +469,6 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
                               ),
                             ],
                           ),
-                          Positioned(
-                            top: 4, right: 4,
-                            child: InkWell(
-                              onTap: () => ref.read(dailyMealsProvider.notifier).removeFood(entry),
-                              child: Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(color: theme.colorScheme.surface.withOpacity(0.9), shape: BoxShape.circle),
-                                child: const Icon(Icons.close, size: 14, color: Colors.red),
-                              ),
-                            ),
-                          )
                         ],
                       ),
                     ),
@@ -497,18 +498,84 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
     );
   }
 
-  Widget _buildSearchAndFilter(BuildContext context, String currentCategory,lang) {
-    final lang = ref.watch(settingsProvider).language;
+  Widget _buildProductCard(BuildContext context, int index) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 44, height: 44,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(Icons.inventory_2_outlined, color: theme.colorScheme.primary, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(_productNames[index],
+                style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+            ),
+            Row(
+              children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () {
+                    if (_productQty[index] > 0) setState(() => _productQty[index]--);
+                  },
+                  child: Container(
+                    width: 32, height: 32,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.grey.withOpacity(0.3)),
+                    ),
+                    child: const Icon(Icons.remove, size: 18),
+                  ),
+                ),
+                SizedBox(
+                  width: 48,
+                  child: Text(
+                    '${_productQty[index]}',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => setState(() => _productQty[index]++),
+                  child: Container(
+                    width: 32, height: 32,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Icons.add, size: 18, color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchAndFilter(BuildContext context, String currentCategory, AppLanguage lang) {
     final categories = [
-  AppStrings.categories.all(lang),
-  AppStrings.categories.fruits(lang),
-  AppStrings.categories.vegetables(lang),
-  AppStrings.categories.proteins(lang),
-  AppStrings.categories.grains(lang),
-  AppStrings.categories.dairy(lang),
-  AppStrings.categories.snacks(lang),
-  AppStrings.categories.drinks(lang),
-];
+      AppStrings.categories.all(lang),
+      AppStrings.categories.fruits(lang),
+      AppStrings.categories.vegetables(lang),
+      AppStrings.categories.proteins(lang),
+      AppStrings.categories.grains(lang),
+      AppStrings.categories.dairy(lang),
+      AppStrings.categories.snacks(lang),
+      AppStrings.categories.drinks(lang),
+      AppStrings.categories.products(lang),
+    ];
     final theme = Theme.of(context);
     
     return Container(
@@ -564,7 +631,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
     );
   }
 
-  Widget _buildFoodItemCard(BuildContext context, FoodItem food,lang) {
+  Widget _buildFoodItemCard(BuildContext context, FoodItem food, AppLanguage lang) {
     final theme = Theme.of(context);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -596,7 +663,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
   ),
 ),
                     const SizedBox(height: 2),
-Text('${food.carbs} g carbs / 100g', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13)),
+Text('${food.carbs} g ${AppStrings.meals.carbs(lang)} / ${food.servingSize == 1.0 ? 'serving' : '100g'}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13)),
                     const SizedBox(height: 2),
                     Text(
                       'P: ${food.protein}g • C: ${food.carbs}g • G: ${food.fat}g',

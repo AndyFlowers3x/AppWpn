@@ -27,10 +27,12 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
 
     state = AppSettings(
       themeMode: themeIndex != null ? ThemeMode.values[themeIndex] : ThemeMode.system,
-      language: langIndex != null ? AppLanguage.values[langIndex] : AppLanguage.es,
+      language: AppLanguage.en, // Forced English – single-language app
       weightUnit: unitIndex != null ? AppWeightUnit.values[unitIndex] : AppWeightUnit.kg,
       notificationsEnabled: notifications ?? true,
     );
+    // Persist English so it doesn't revert
+    await prefs.setInt(_keyLanguage, AppLanguage.en.index);
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {

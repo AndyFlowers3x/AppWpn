@@ -6,11 +6,11 @@ import '../../models/historical_progress.dart';
 import '../../models/macronutrients.dart';
 import '../../models/nutrition_goals.dart';
 
-/// Servicio para generar insights inteligentes basados en el consumo nutricional
+/// Service to generate intelligent insights based on nutritional consumption
 class InsightGenerationService {
   const InsightGenerationService();
 
-  /// Genera insights basados en los datos diarios actuales
+  /// Generates insights based on current daily data
   List<BotInsight> generateDailyInsights(
     DailyNutritionData dailyData,
     NutritionGoals goals,
@@ -22,9 +22,9 @@ class InsightGenerationService {
       insights.add(_createInsight(
         type: InsightType.suggestion,
         category: InsightCategory.general,
-        message: "No has registrado ningún alimento hoy. "
-            "¡Comienza registrando tu desayuno!",
-        suggestion: "Registra tu primer alimento del día",
+        message: "You haven't logged any food today. "
+            "Start by logging your breakfast!",
+        suggestion: "Log your first meal of the day",
       ));
       return insights;
     }
@@ -32,16 +32,16 @@ class InsightGenerationService {
     final total = dailyData.totalMacros;
     final remaining = goals.targetMacros - total;
 
-    // Insights de calorías
+    // Calorie insights
     insights.addAll(_generateCalorieInsights(total, remaining, goals));
 
-    // Insights de macronutrientes
+    // Macronutrient insights
     insights.addAll(_generateMacroInsights(total, remaining, goals));
 
-    // Insights de frecuencia de comidas
+    // Meal frequency insights
     insights.addAll(_generateMealFrequencyInsights(dailyData, goals));
 
-    // Insights históricos si hay data
+    // Historical insights if data exists
     if (history != null) {
       insights.addAll(_generateHistoricalInsights(
         dailyData,
@@ -53,7 +53,7 @@ class InsightGenerationService {
     return insights;
   }
 
-  /// Genera insights semanales analizando tendencias
+  /// Generates weekly insights by analyzing trends
   List<BotInsight> generateWeeklyInsights(
     DateTime endDate,
     NutritionHistoryData history,
@@ -67,23 +67,23 @@ class InsightGenerationService {
       insights.add(_createInsight(
         type: InsightType.warning,
         category: InsightCategory.consistency,
-        message: "No tienes registros esta semana. "
-            "Comienza a registrar tus alimentos para obtener mejores insights.",
+        message: "You have no logs this week. "
+            "Start logging your meals to get better insights.",
       ));
       return insights;
     }
 
-    // Análisis de consistencia
+    // Consistency analysis
     if (daysWithRecords >= 5) {
       insights.add(_createInsight(
         type: InsightType.achievement,
         category: InsightCategory.consistency,
-        message: "¡Excelente consistencia! Has registrado $daysWithRecords días esta semana.",
-        metric: "Consistencia: ${(daysWithRecords / 7 * 100).toStringAsFixed(0)}%",
+        message: "Excellent consistency! You have logged $daysWithRecords days this week.",
+        metric: "Consistency: ${(daysWithRecords / 7 * 100).toStringAsFixed(0)}%",
       ));
     }
 
-    // Tendencias de calorías
+    // Calorie trends
     final weeklyAvg = history.getWeeklyAverage(endDate);
     final caloriesDiff = weeklyAvg.calories - goals.dailyCalories;
 
@@ -91,35 +91,35 @@ class InsightGenerationService {
       insights.add(_createInsight(
         type: InsightType.warning,
         category: InsightCategory.calories,
-        message: "Estás consumiendo ${caloriesDiff.abs().toInt()} calorías "
-            "menos que tu objetivo diario.",
-        suggestion: "Considera aumentar tu ingesta nutricional",
+        message: "You are consuming ${caloriesDiff.abs().toInt()} calories "
+            "less than your daily goal.",
+        suggestion: "Consider increasing your nutritional intake",
       ));
     } else if (caloriesDiff > 500) {
       insights.add(_createInsight(
         type: InsightType.suggestion,
         category: InsightCategory.calories,
-        message: "Estás consumiendo más calorías de lo planeado. "
-            "Promedio semanal: ${weeklyAvg.calories} cal",
-        suggestion: "Ajusta tus porciones para mantener tus objetivos",
+        message: "You are consuming more calories than planned. "
+            "Weekly average: ${weeklyAvg.calories} cal",
+        suggestion: "Adjust your portions to maintain your goals",
       ));
     } else {
       insights.add(_createInsight(
         type: InsightType.positive,
         category: InsightCategory.calories,
-        message: "¡Vas muy bien! Tu consumo promedio está cerca del objetivo. "
-            "(${weeklyAvg.calories} cal/día)",
-        metric: "Promedio: ${weeklyAvg.calories} cal",
+        message: "You're doing great! Your average intake is near the goal. "
+            "(${weeklyAvg.calories} cal/day)",
+        metric: "Average: ${weeklyAvg.calories} cal",
       ));
     }
 
-    // Análisis de macronutrientes
+    // Macronutrient analysis
     insights.addAll(_analyzeWeeklyMacros(weeklyAvg, goals));
 
     return insights;
   }
 
-  /// Crea un insight positivo por logro alcanzado
+  /// Creates a positive insight for achievement reached
   BotInsight createAchievementInsight({
     required String message,
     required String metric,
@@ -134,7 +134,7 @@ class InsightGenerationService {
     );
   }
 
-  // ========== MÉTODOS PRIVADOS ==========
+  // ========== PRIVATE METHODS ==========
 
   List<BotInsight> _generateCalorieInsights(
     Macronutrients total,
@@ -147,22 +147,22 @@ class InsightGenerationService {
       insights.add(_createInsight(
         type: InsightType.warning,
         category: InsightCategory.calories,
-        message: "¡Has alcanzado tu objetivo de calorías! "
-            "Consumidas: ${total.calories} / ${goals.dailyCalories}",
+        message: "You have reached your calorie goal! "
+            "Consumed: ${total.calories} / ${goals.dailyCalories}",
       ));
     } else if (remaining.calories < 200) {
       insights.add(_createInsight(
         type: InsightType.positive,
         category: InsightCategory.calories,
-        message: "¡Casi llegas a tu objetivo! Solo te faltan ${remaining.calories} calorías.",
+        message: "Almost there! You're only ${remaining.calories} calories away.",
         metric: "${total.calories}/${goals.dailyCalories} cal",
       ));
     } else if (remaining.calories > goals.dailyCalories * 0.3) {
       insights.add(_createInsight(
         type: InsightType.suggestion,
         category: InsightCategory.calories,
-        message: "Todavía tienes espacio para ${remaining.calories.toInt()} calorías más.",
-        suggestion: "Puedes añadir un snack o aumentar las porciones",
+        message: "You still have room for ${remaining.calories.toInt()} more calories.",
+        suggestion: "You can add a snack or increase portions",
       ));
     }
 
@@ -176,44 +176,44 @@ class InsightGenerationService {
   ) {
     final insights = <BotInsight>[];
 
-    // Análisis de proteína
+    // Protein analysis
     if (total.protein >= goals.proteinGrams) {
       insights.add(_createInsight(
         type: InsightType.positive,
         category: InsightCategory.protein,
-        message: "¡Excelente ingesta de proteína! ${total.protein.toStringAsFixed(1)}g / "
+        message: "Excellent protein intake! ${total.protein.toStringAsFixed(1)}g / "
             "${goals.proteinGrams.toStringAsFixed(1)}g",
-        metric: "Proteína: ${total.protein.toStringAsFixed(1)}g",
+        metric: "Protein: ${total.protein.toStringAsFixed(1)}g",
       ));
     } else if (remaining.protein > 0) {
       insights.add(_createInsight(
         type: InsightType.suggestion,
         category: InsightCategory.protein,
-        message: "Te faltan ${remaining.protein.toStringAsFixed(1)}g de proteína para "
-            "alcanzar tu objetivo diario.",
-        suggestion: "Añade pollo, huevos, pescado o legumbres",
+        message: "You need ${remaining.protein.toStringAsFixed(1)}g more protein to "
+            "reach your daily goal.",
+        suggestion: "Add chicken, eggs, fish, or legumes",
       ));
     }
 
-    // Análisis de carbohidratos
+    // Carb analysis
     if (total.carbs > goals.carbsGrams * 1.2) {
       insights.add(_createInsight(
         type: InsightType.warning,
         category: InsightCategory.carbs,
-        message: "Estás superando tu objetivo de carbohidratos. "
-            "(${total.carbs.toStringAsFixed(1)}g de ${goals.carbsGrams.toStringAsFixed(1)}g)",
-        suggestion: "Considera reducir carbohidratos refinados",
+        message: "You are exceeding your carb goal. "
+            "(${total.carbs.toStringAsFixed(1)}g of ${goals.carbsGrams.toStringAsFixed(1)}g)",
+        suggestion: "Consider reducing refined carbs",
       ));
     }
 
-    // Análisis de grasas
+    // Fat analysis
     if (total.fat > goals.fatGrams * 1.2) {
       insights.add(_createInsight(
         type: InsightType.warning,
         category: InsightCategory.fat,
-        message: "Tu consumo de grasas está por encima del objetivo. "
-            "(${total.fat.toStringAsFixed(1)}g de ${goals.fatGrams.toStringAsFixed(1)}g)",
-        suggestion: "Opta por grasas más saludables y reduce frituras",
+        message: "Your fat consumption is above the goal. "
+            "(${total.fat.toStringAsFixed(1)}g of ${goals.fatGrams.toStringAsFixed(1)}g)",
+        suggestion: "Opt for healthier fats and reduce fried foods",
       ));
     }
 
@@ -231,15 +231,15 @@ class InsightGenerationService {
       insights.add(_createInsight(
         type: InsightType.warning,
         category: InsightCategory.mealFrequency,
-        message: "Estás comiendo con mayor frecuencia de lo planeado. "
-            "($mealCount comidas vs ${goals.targetMealsPerDay} objetivo)",
-        suggestion: "Intenta estructurar mejor tus comidas",
+        message: "You are eating more frequently than planned. "
+            "($mealCount meals vs ${goals.targetMealsPerDay} goal)",
+        suggestion: "Try to structure your meals better",
       ));
     } else if (mealCount < goals.targetMealsPerDay) {
       insights.add(_createInsight(
         type: InsightType.information,
         category: InsightCategory.mealFrequency,
-        message: "Has registrado $mealCount de ${goals.targetMealsPerDay} comidas planeadas.",
+        message: "You have logged $mealCount of ${goals.targetMealsPerDay} planned meals.",
       ));
     }
 
@@ -253,7 +253,7 @@ class InsightGenerationService {
   ) {
     final insights = <BotInsight>[];
 
-    // Compara con el día anterior
+    // Compare with previous day
     final yesterday = dailyData.date.subtract(const Duration(days: 1));
     final yesterdayData = history.getDayData(yesterday);
 
@@ -266,14 +266,14 @@ class InsightGenerationService {
         insights.add(_createInsight(
           type: InsightType.positive,
           category: InsightCategory.calories,
-          message: "¡Reduciste calorías! Hoy ${diff.abs().toInt()} kcal menos que ayer.",
-          metric: "Diferencia: $diff kcal",
+          message: "You reduced calories! Today ${diff.abs().toInt()} kcal less than yesterday.",
+          metric: "Difference: $diff kcal",
         ));
       } else if (diff > 500) {
         insights.add(_createInsight(
           type: InsightType.information,
           category: InsightCategory.calories,
-          message: "Consumiste ${diff.abs().toInt()} kcal más que ayer.",
+          message: "You consumed ${diff.abs().toInt()} kcal more than yesterday.",
         ));
       }
     }
@@ -295,9 +295,9 @@ class InsightGenerationService {
       insights.add(_createInsight(
         type: InsightType.positive,
         category: InsightCategory.protein,
-        message: "Tu proteína promedio semanal está bien. "
-            "(${average.protein.toStringAsFixed(1)}g/día)",
-        metric: "Proteína: ${average.protein.toStringAsFixed(1)}g",
+        message: "Your weekly average protein is good. "
+            "(${average.protein.toStringAsFixed(1)}g/day)",
+        metric: "Protein: ${average.protein.toStringAsFixed(1)}g",
       ));
     }
 
@@ -305,15 +305,15 @@ class InsightGenerationService {
       insights.add(_createInsight(
         type: InsightType.suggestion,
         category: InsightCategory.carbs,
-        message: "Considers reducir carbohidratos. Promedio: "
-            "${average.carbs.toStringAsFixed(1)}g vs ${goals.carbsGrams.toStringAsFixed(1)}g objetivo",
+        message: "Consider reducing carbs. Average: "
+            "${average.carbs.toStringAsFixed(1)}g vs ${goals.carbsGrams.toStringAsFixed(1)}g goal",
       ));
     }
 
     return insights;
   }
 
-  /// Crea un nuevo insight con ID único
+  /// Creates a new insight with unique ID
   BotInsight _createInsight({
     required InsightType type,
     required InsightCategory category,

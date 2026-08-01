@@ -1,5 +1,7 @@
 # 🥗 Weightloss Professional Nutrition (WPN)
 
+hola
+
 ![Plataforma Premium](https://img.shields.io/badge/Status-Production--Ready-brightgreen)
 ![Flutter](https://img.shields.io/badge/Framework-Flutter-02569B?logo=flutter)
 ![Supabase](https://img.shields.io/badge/Backend-Supabase-3ECF8E?logo=supabase)
@@ -50,6 +52,16 @@ Para una revisión detallada de la arquitectura y el estado de la entrega, consu
 - [Auditoría para Cliente (PRO)](./AUDIT_CLIENT_PRO.md)
 - [Guía de Migración de Base de Datos](./SUPABASE_MIGRATION.sql)
 - [Módulo de Nutrición](./NUTRITION_MODULE_README.md)
+
+---
+
+## 🚀 Despliegue y Lanzamiento
+
+Para facilitar el proceso de publicación en la Google Play Store, se han creado los siguientes recursos:
+
+*   **[Política de Privacidad](./PRIVACY_POLICY.md)**: Requisito indispensable para Google Play.
+*   **[Guía de Activos (Play Store)](./PLAY_STORE_ASSETS.md)**: Títulos, descripciones y especificaciones técnicas.
+
 
 ---
 

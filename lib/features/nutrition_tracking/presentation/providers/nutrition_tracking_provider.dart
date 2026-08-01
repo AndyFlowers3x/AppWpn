@@ -26,8 +26,10 @@ class NutritionTrackingNotifier extends StateNotifier<AsyncValue<Map<DateTime, D
         calories: targets.targetCalories,
       );
       final history = await _repository.getHistory(targetMacros);
+      if (!mounted) return;
       state = AsyncValue.data(history);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }

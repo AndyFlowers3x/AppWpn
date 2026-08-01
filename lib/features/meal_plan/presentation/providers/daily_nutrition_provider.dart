@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
-import '../../../dashboard/presentation/screens/dashboard_screen.dart';
+import '../../../../core/utils/nutrition_logic.dart';
 
 class DailyNutritionState {
   final double targetCalories;
@@ -30,9 +30,9 @@ final dailyNutritionTargetsProvider = Provider<DailyNutritionState>((ref) {
   }
 
   return DailyNutritionState(
-    targetCalories: NutritionCalculator.getDailyCalories(user).toDouble(),
-    targetProtein: NutritionCalculator.getProteinGrams(user),
-    targetCarbs: NutritionCalculator.getCarbsGrams(user),
-    targetFats: NutritionCalculator.getFatGrams(user),
+    targetCalories: NutritionLogic.getDailyCalories(user).toDouble(),
+    targetProtein: NutritionLogic.getProteinGrams(user),
+    targetCarbs: NutritionLogic.getCarbsGrams(user),
+    targetFats: NutritionLogic.getFatGrams(user),
   );
 });

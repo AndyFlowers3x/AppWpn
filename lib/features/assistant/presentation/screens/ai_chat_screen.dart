@@ -1,11 +1,20 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_app/core/services/gemini_service.dart';
 import 'package:nutri_app/features/meals/presentation/providers/meals_provider.dart';
 import 'package:nutri_app/features/auth/presentation/providers/auth_provider.dart';
 import 'package:nutri_app/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:nutri_app/shared/models/user_profile.dart';
+import 'package:nutri_app/core/constants/app_strings.dart';
+import 'package:nutri_app/features/settings/presentation/providers/settings_provider.dart';
+import 'package:nutri_app/features/settings/domain/models/settings_model.dart';
+import 'package:nutri_app/features/meal_plan/presentation/providers/meal_plan_provider.dart';
+import 'package:nutri_app/shared/widgets/animations/fade_in_widget.dart';
+import 'package:nutri_app/core/utils/nutrition_logic.dart';
+import 'package:nutri_app/features/meal_plan/presentation/widgets/day_plan_widget.dart';
+import 'package:nutri_app/shared/models/food_item.dart';
 
 // ==========================================
 // CHAT MESSAGE MODEL
@@ -31,13 +40,12 @@ class ChatNotifier extends StateNotifier<List<ChatMessage>> {
   ChatNotifier()
       : super([
           ChatMessage(
-            text:
-                '¡Hola! Soy **NutriBot** 🥦 Tu asistente nutricional con IA.\n\n'
-                'Puedo ayudarte con:\n'
-                '• 🍳 Recetas saludables\n'
-                '• 📊 Análisis de tu día\n'
-                '• 💡 Consejos personalizados\n\n'
-                'Escribe tu pregunta o usa los botones rápidos de abajo.',
+            text: 'Hello! I am **NutriBot** 🥦 Your AI nutrition assistant.\n\n'
+                  'I can help you with:\n'
+                  '• 🍳 Healthy recipes\n'
+                  '• 📊 Analysis of your day\n'
+                  '• 💡 Dynamic insights\n\n'
+                  'Type your question or use the quick buttons below.',
             isUser: false,
             timestamp: DateTime.now(),
           ),
@@ -54,6 +62,8 @@ class ChatNotifier extends StateNotifier<List<ChatMessage>> {
 
 final chatProvider =
     StateNotifierProvider<ChatNotifier, List<ChatMessage>>((ref) {
+  // Rebuild on user change to avoid data leakage
+  ref.watch(authProvider);
   return ChatNotifier();
 });
 
@@ -91,27 +101,6 @@ class RecipeCard {
 }
 
 // ==========================================
-// TIP MODEL
-// ==========================================
-class NutritionTip {
-  final String emoji;
-  final String title;
-  final String description;
-  final String category;
-  final Color color;
-  bool isFavorite;
-
-  NutritionTip({
-    required this.emoji,
-    required this.title,
-    required this.description,
-    required this.category,
-    required this.color,
-    this.isFavorite = false,
-  });
-}
-
-// ==========================================
 // RECIPES PROVIDER
 // ==========================================
 final recipesProvider =
@@ -129,347 +118,347 @@ class RecipesNotifier extends StateNotifier<List<RecipeCard>> {
   static final List<RecipeCard> _allRecipes = [
     RecipeCard(
       emoji: '🥗',
-      name: 'Bowl de Quinoa Mediterráneo',
+      name: 'Mediterranean Quinoa Bowl',
       calories: 350,
       protein: 15,
       carbs: 42,
       fat: 14,
       prepTime: 20,
       portions: 2,
-      category: 'Almuerzo',
+      category: 'Lunch',
       ingredients: [
         '150g quinoa',
-        '1 pepino',
-        'Tomates cherry',
-        '½ aguacate',
-        '60g queso feta',
-        '2 cdas aceite de oliva',
-        'Limón al gusto',
-        'Hierbas frescas',
+        '1 cucumber',
+        'Cherry tomatoes',
+        '½ avocado',
+        '60g feta cheese',
+        '2 tbsp olive oil',
+        'Lemon to taste',
+        'Fresh herbs',
       ],
       steps: [
-        'Cocina la quinoa según instrucciones del paquete',
-        'Pica el pepino, tomates y aguacate en cubos',
-        'Mezcla la quinoa fría con los vegetales',
-        'Agrega el queso feta desmoronado',
-        'Adereza con aceite de oliva y limón',
-        'Sirve frío o a temperatura ambiente',
+        'Cook quinoa according to package instructions',
+        'Dice cucumber, tomatoes, and avocado',
+        'Mix cold quinoa with vegetables',
+        'Add crumbled feta cheese',
+        'Dress with olive oil and lemon',
+        'Serve cold or at room temperature',
       ],
-      tip: 'La quinoa es uno de los pocos granos con proteína completa.',
+      tip: 'Quinoa is one of the few grains with complete protein.',
     ),
     RecipeCard(
       emoji: '🍗',
-      name: 'Pechuga de Pollo a la Plancha',
+      name: 'Grilled Chicken Breast',
       calories: 285,
       protein: 38,
       carbs: 12,
       fat: 8,
       prepTime: 25,
       portions: 2,
-      category: 'Cena',
+      category: 'Dinner',
       ingredients: [
-        '300g pechuga de pollo',
-        '1 calabacín',
-        '1 pimiento rojo',
-        'Brócoli al gusto',
-        '1 cda aceite de oliva',
-        '2 dientes de ajo',
-        'Sal y pimienta',
-        'Paprika al gusto',
+        '300g chicken breast',
+        '1 zucchini',
+        '1 red bell pepper',
+        'Broccoli to taste',
+        '1 tbsp olive oil',
+        '2 cloves garlic',
+        'Salt and pepper',
+        'Paprika to taste',
       ],
       steps: [
-        'Sazona el pollo con ajo, sal, pimienta y paprika',
-        'Cocina en plancha caliente 5 min por cada lado',
-        'Corta los vegetales en trozos medianos',
-        'Saltéalos con aceite de oliva 8 minutos',
-        'Sirve el pollo rebanado sobre los vegetales',
-        'Agrega limón al gusto para servir',
+        'Season chicken with garlic, salt, pepper, and paprika',
+        'Cook in hot pan 5 min per side',
+        'Cut vegetables into medium pieces',
+        'Sauté with olive oil for 8 minutes',
+        'Serve sliced chicken over vegetables',
+        'Add lemon to taste to serve',
       ],
       tip:
-          'La pechuga de pollo es la fuente de proteína más magra con solo 3.6g de grasa por 100g.',
+          'Chicken breast is the leanest protein source with only 3.6g of fat per 100g.',
     ),
     RecipeCard(
       emoji: '🥞',
-      name: 'Pancakes Proteicos de Avena',
+      name: 'Oatmeal Protein Pancakes',
       calories: 290,
       protein: 22,
       carbs: 35,
       fat: 7,
       prepTime: 15,
       portions: 2,
-      category: 'Desayuno',
+      category: 'Breakfast',
       ingredients: [
-        '100g avena molida',
-        '2 huevos',
-        '1 scoop proteína de vainilla',
-        '½ plátano maduro',
-        '100ml leche',
-        '1 cdta polvo para hornear',
-        'Canela al gusto',
-        'Fresas para decorar',
+        '100g rolled oats',
+        '2 eggs',
+        '1 scoop vanilla protein',
+        '½ ripe banana',
+        '100ml milk',
+        '1 tsp baking powder',
+        'Cinnamon to taste',
+        'Strawberries to decorate',
       ],
       steps: [
-        'Licúa todos los ingredientes juntos',
-        'Calienta una sartén antiadherente a fuego medio',
-        'Vierte ¼ taza de masa por pancake',
-        'Cocina 2-3 min hasta que burbujee',
-        'Voltea y cocina 1-2 min más',
-        'Sirve con fresas y miel ligera',
+        'Blend all ingredients together',
+        'Heat a non-stick pan over medium heat',
+        'Pour ¼ cup of batter per pancake',
+        'Cook 2-3 min until bubbling',
+        'Flip and cook 1-2 min more',
+        'Serve with strawberries and light honey',
       ],
       tip:
-          'Añadir proteína en polvo aumenta el contenido proteico sin alterar el sabor.',
+          'Adding protein powder increases protein content without altering taste.',
     ),
     RecipeCard(
       emoji: '🥑',
-      name: 'Tostadas de Aguacate con Huevo Pochado',
+      name: 'Avocado Toast with Poached Egg',
       calories: 320,
       protein: 14,
       carbs: 28,
       fat: 18,
       prepTime: 10,
       portions: 2,
-      category: 'Desayuno',
+      category: 'Breakfast',
       ingredients: [
-        '2 rebanadas pan integral',
-        '1 aguacate maduro',
-        '2 huevos',
-        '1 limón',
-        'Chile en hojuelas',
-        'Sal marina y pimienta',
-        'Brotes de cilantro',
-        '1 cdta vinagre blanco',
+        '2 slices whole wheat bread',
+        '1 ripe avocado',
+        '2 eggs',
+        '1 lemon',
+        'Red pepper flakes',
+        'Sea salt and pepper',
+        'Cilantro sprouts',
+        '1 tsp white vinegar',
       ],
       steps: [
-        'Tuesta el pan integral hasta que esté dorado',
-        'Machaca el aguacate con limón, sal y pimienta',
-        'Hierve agua con vinagre a fuego medio',
-        'Forma un remolino y agrega el huevo',
-        'Cocina 3 min para yema líquida',
-        'Unta aguacate, coloca el huevo y agrega chile',
+        'Toast the whole wheat bread until golden brown',
+        'Mash the avocado with lemon, salt, and pepper',
+        'Boil water with vinegar over medium heat',
+        'Form a whirlpool and add the egg',
+        'Cook for 3 min for a runny yolk',
+        'Spread avocado, place the egg, and add pepper flakes',
       ],
       tip:
-          'El aguacate aporta grasas monoinsaturadas que mejoran la absorción de vitaminas.',
+          'Avocado provides monounsaturated fats that improve vitamin absorption.',
     ),
     RecipeCard(
       emoji: '🍲',
-      name: 'Sopa de Lentejas con Espinacas',
+      name: 'Lentil Soup with Spinach',
       calories: 220,
       protein: 16,
       carbs: 32,
       fat: 4,
       prepTime: 35,
       portions: 4,
-      category: 'Almuerzo',
+      category: 'Lunch',
       ingredients: [
-        '200g lentejas rojas',
-        '2 tazas espinacas frescas',
-        '2 zanahorias',
-        '1 cebolla',
-        '3 dientes de ajo',
-        '1 cdta cúrcuma',
-        '1 cdta comino',
-        'Caldo vegetal 1L',
+        '200g red lentils',
+        '2 cups fresh spinach',
+        '2 carrots',
+        '1 onion',
+        '3 cloves garlic',
+        '1 tsp turmeric',
+        '1 tsp cumin',
+        '1L vegetable broth',
       ],
       steps: [
-        'Sofríe cebolla y ajo en una olla grande',
-        'Agrega zanahoria picada y cocina 3 min',
-        'Incorpora lentejas, cúrcuma y comino',
-        'Vierte el caldo y lleva a hervir',
-        'Cocina 20 min hasta que las lentejas estén tiernas',
-        'Agrega espinacas y cocina 2 min más',
+        'Sauté onion and garlic in a large pot',
+        'Add chopped carrot and cook for 3 min',
+        'Incorporate lentils, turmeric, and cumin',
+        'Pour in the broth and bring to a boil',
+        'Cook for 20 min until lentils are tender',
+        'Add spinach and cook for 2 more min',
       ],
       tip:
-          'Las lentejas rojas tienen más proteína que muchos cortes de carne y son ricas en hierro.',
+          'Red lentils have more protein than many cuts of meat and are rich in iron.',
     ),
     RecipeCard(
       emoji: '🐟',
-      name: 'Salmón al Limón con Espárragos',
+      name: 'Lemon Salmon with Asparagus',
       calories: 380,
       protein: 35,
       carbs: 8,
       fat: 22,
       prepTime: 20,
       portions: 2,
-      category: 'Cena',
+      category: 'Dinner',
       ingredients: [
-        '2 filetes de salmón (180g c/u)',
-        '300g espárragos verdes',
-        '2 cdas aceite de oliva',
-        '2 limones',
-        '4 dientes de ajo',
-        'Eneldo fresco',
-        'Sal y pimienta',
-        '1 cda mantequilla',
+        '2 salmon fillets (180g each)',
+        '300g green asparagus',
+        '2 tbsp olive oil',
+        '2 lemons',
+        '4 cloves garlic',
+        'Fresh dill',
+        'Salt and pepper',
+        '1 tbsp butter',
       ],
       steps: [
-        'Precalienta el horno a 200°C',
-        'Coloca el salmón en papel aluminio',
-        'Agrega ajo, limón y eneldo encima',
-        'Envuelve y hornea 15 min',
-        'Saltea los espárragos con mantequilla y ajo',
-        'Sirve el salmón abierto con los espárragos',
+        'Preheat oven to 200°C',
+        'Place salmon in aluminum foil',
+        'Add garlic, lemon, and dill on top',
+        'Wrap and bake for 15 min',
+        'Sauté asparagus with butter and garlic',
+        'Serve salmon with asparagus',
       ],
       tip:
-          'El salmón es rico en omega-3 que reduce la inflamación y mejora la salud cardiovascular.',
+          'Salmon is rich in omega-3 which reduces inflammation and improves cardiovascular health.',
     ),
     RecipeCard(
       emoji: '🌮',
-      name: 'Tacos de Pollo Keto en Lechuga',
+      name: 'Keto Chicken Lettuce Tacos',
       calories: 310,
       protein: 32,
       carbs: 9,
       fat: 16,
       prepTime: 20,
       portions: 4,
-      category: 'Cena',
+      category: 'Dinner',
       ingredients: [
-        '400g pollo desmenuzado cocido',
-        '8 hojas grandes de lechuga',
-        '1 aguacate',
-        '1 tomate',
-        '½ cebolla morada',
-        '1 limón',
-        'Cilantro fresco',
-        'Chile jalapeño al gusto',
+        '400g cooked shredded chicken',
+        '8 large lettuce leaves',
+        '1 avocado',
+        '1 tomato',
+        '½ red onion',
+        '1 lemon',
+        'Fresh cilantro',
+        'Jalapeño pepper to taste',
       ],
       steps: [
-        'Sazona el pollo con comino, ajo y paprika',
-        'Calienta el pollo en sartén 5 minutos',
-        'Prepara el pico de gallo con tomate, cebolla y limón',
-        'Lava y seca las hojas de lechuga',
-        'Coloca el pollo en la lechuga',
-        'Agrega guacamole, pico de gallo y cilantro',
+        'Season chicken with cumin, garlic, and paprika',
+        'Heat chicken in a pan for 5 minutes',
+        'Prepare pico de gallo with tomato, onion, and lemon',
+        'Wash and dry lettuce leaves',
+        'Place chicken in the lettuce',
+        'Add guacamole, pico de gallo, and cilantro',
       ],
       tip:
-          'La lechuga como "tortilla" reduce los carbohidratos a casi cero manteniendo toda la proteína.',
+          'Using lettuce as a "tortilla" reduces carbs to nearly zero while keeping all the protein.',
     ),
     RecipeCard(
       emoji: '🍳',
-      name: 'Tortilla Española con Verduras',
+      name: 'Spanish Omelette with Vegetables',
       calories: 260,
       protein: 18,
       carbs: 22,
       fat: 12,
       prepTime: 30,
       portions: 4,
-      category: 'Almuerzo',
+      category: 'Lunch',
       ingredients: [
-        '6 huevos grandes',
-        '3 papas medianas',
-        '1 pimiento verde',
-        '1 cebolla',
-        '1 calabacín',
-        '3 cdas aceite de oliva',
-        'Sal y pimienta',
-        'Hierbas de provenza',
+        '6 large eggs',
+        '3 medium potatoes',
+        '1 green bell pepper',
+        '1 onion',
+        '1 zucchini',
+        '3 tbsp olive oil',
+        'Salt and pepper',
+        'Herbs de Provence',
       ],
       steps: [
-        'Pela y rebana las papas finamente',
-        'Fríe papas y cebolla suavemente en aceite',
-        'Agrega pimiento y calabacín en cubos',
-        'Bate los huevos con sal y pimienta',
-        'Vierte los huevos sobre la mezcla de papas',
-        'Voltea la tortilla a la mitad de cocción',
+        'Peel and slice potatoes thinly',
+        'Fry potatoes and onion gently in oil',
+        'Add diced bell pepper and zucchini',
+        'Beat eggs with salt and pepper',
+        'Pour eggs over the potato mixture',
+        'Flip the omelette halfway through cooking',
       ],
       tip:
-          'Los huevos contienen los 9 aminoácidos esenciales en proporciones óptimas.',
+          'Eggs contain all 9 essential amino acids in optimal proportions.',
     ),
     RecipeCard(
       emoji: '🥤',
-      name: 'Smoothie Verde Energizante',
+      name: 'Energizing Green Smoothie',
       calories: 180,
       protein: 8,
       carbs: 30,
       fat: 4,
       prepTime: 5,
       portions: 1,
-      category: 'Desayuno',
+      category: 'Breakfast',
       ingredients: [
-        '2 tazas espinacas baby',
-        '1 plátano congelado',
-        '½ manzana verde',
-        '1 cdta jengibre fresco',
-        '300ml leche de almendras',
-        '1 cda chía',
-        '½ limón (jugo)',
-        '1 cda proteína verde',
+        '2 cups baby spinach',
+        '1 frozen banana',
+        '½ green apple',
+        '1 tsp fresh ginger',
+        '300ml almond milk',
+        '1 tbsp chia seeds',
+        '½ lemon (juice)',
+        '1 tbsp green protein powder',
       ],
       steps: [
-        'Lava bien las espinacas',
-        'Pela y trocea el plátano y la manzana',
-        'Agrega todos los ingredientes a la licuadora',
-        'Licúa a velocidad alta por 60 segundos',
-        'Ajusta la consistencia con más leche si es necesario',
-        'Sirve inmediatamente para preservar nutrientes',
+        'Wash spinach well',
+        'Peel and chop banana and apple',
+        'Add all ingredients to blender',
+        'Blend at high speed for 60 seconds',
+        'Adjust consistency with more milk if needed',
+        'Serve immediately to preserve nutrients',
       ],
       tip:
-          'Las espinacas son casi indetectables en el sabor pero aportan hierro, magnesio y vitaminas.',
+          'Spinach is nearly undetectable in taste but provides iron, magnesium, and vitamins.',
     ),
     RecipeCard(
       emoji: '🫙',
-      name: 'Overnight Oats con Frutos Rojos',
+      name: 'Overnight Oats with Berries',
       calories: 340,
       protein: 18,
       carbs: 48,
       fat: 9,
       prepTime: 5,
       portions: 1,
-      category: 'Desayuno',
+      category: 'Breakfast',
       ingredients: [
-        '80g avena en hojuelas',
-        '200ml leche descremada',
-        '100g yogurt griego',
-        '1 cda miel natural',
-        '100g frutos del bosque',
-        '1 cda semillas de chía',
-        '½ cdta extracto de vainilla',
-        'Almendras picadas',
+        '80g rolled oats',
+        '200ml skim milk',
+        '100g Greek yogurt',
+        '1 tbsp natural honey',
+        '100g mixed berries',
+        '1 tbsp chia seeds',
+        '½ tsp vanilla extract',
+        'Chopped almonds',
       ],
       steps: [
-        'Mezcla la avena con la chía en un frasco',
-        'Agrega la leche y el yogurt',
-        'Incorpora miel y vainilla y mezcla bien',
-        'Refrigera al menos 4 horas o toda la noche',
-        'Por la mañana, agrega los frutos rojos',
-        'Decora con almendras picadas y sirve',
+        'Mix oats with chia in a jar',
+        'Add milk and yogurt',
+        'Incorporate honey and vanilla and mix well',
+        'Refrigerate at least 4 hours or overnight',
+        'In the morning, add the berries',
+        'Garnish with chopped almonds and serve',
       ],
       tip:
-          'La avena con proteína láctea mantiene la saciedad hasta 5 horas después del desayuno.',
+          'Oats with dairy protein keep you full for up to 5 hours after breakfast.',
     ),
     RecipeCard(
       emoji: '🥩',
-      name: 'Res Magra Salteada con Vegetales',
+      name: 'Lean Beef Stir-fry with Vegetables',
       calories: 320,
       protein: 34,
       carbs: 12,
       fat: 14,
       prepTime: 20,
       portions: 2,
-      category: 'Cena',
+      category: 'Dinner',
       ingredients: [
-        '250g sirloin magro',
-        '1 taza brócoli',
-        '1 pimiento de cada color',
-        '1 cebolla morada',
-        '3 dientes de ajo',
-        '2 cdas salsa de soya baja en sodio',
-        '1 cda aceite de ajonjolí',
-        'Jengibre fresco rallado',
+        '250g lean sirloin',
+        '1 cup broccoli',
+        '1 bell pepper of each color',
+        '1 red onion',
+        '3 cloves garlic',
+        '2 tbsp low-sodium soy sauce',
+        '1 tbsp sesame oil',
+        'Grated fresh ginger',
       ],
       steps: [
-        'Corta la carne en tiras finas contra la fibra',
-        'Marina con soya, ajo y jengibre 10 min',
-        'Calienta el wok a fuego muy alto',
-        'Saltea la carne 2-3 min y reserva',
-        'Saltea los vegetales 3 min en aceite de ajonjolí',
-        'Une la carne con los vegetales y sirve',
+        'Cut meat into thin strips against the grain',
+        'Marinate with soy, garlic, and ginger for 10 min',
+        'Heat wok over very high heat',
+        'Stir-fry meat for 2-3 min and reserve',
+        'Stir-fry vegetables for 3 min in sesame oil',
+        'Combine meat with vegetables and serve',
       ],
       tip:
-          'La carne magra aporta zinc y hierro hem, de mayor biodisponibilidad que el hierro vegetal.',
+          'Lean meat provides zinc and heme iron, with greater bioavailability than vegetable iron.',
     ),
     RecipeCard(
       emoji: '🫐',
-      name: 'Parfait de Yogurt con Granola',
+      name: 'Yogurt Parfait with Granola',
       calories: 280,
       protein: 20,
       carbs: 38,
@@ -478,388 +467,694 @@ class RecipesNotifier extends StateNotifier<List<RecipeCard>> {
       portions: 1,
       category: 'Snack',
       ingredients: [
-        '200g yogurt griego 0%',
-        '60g granola natural sin azúcar',
-        '100g arándanos frescos',
-        '1 cda miel de abeja',
-        '1 cda mantequilla de almendra',
-        '1 cdta extracto de vainilla',
-        'Semillas de calabaza',
-        'Coco rallado sin azúcar',
+        '200g 0% Greek yogurt',
+        '60g natural sugar-free granola',
+        '100g fresh blueberries',
+        '1 tbsp honey',
+        '1 tbsp almond butter',
+        '1 tsp vanilla extract',
+        'Pumpkin seeds',
+        'Unsweetened shredded coconut',
       ],
       steps: [
-        'Mezcla el yogurt con la vainilla',
-        'En un vaso transparente coloca capa de yogurt',
-        'Agrega granola como segunda capa',
-        'Añade los arándanos frescos',
-        'Repite las capas hasta el borde',
-        'Termina con miel y semillas de calabaza',
+        'Mix yogurt with vanilla',
+        'In a transparent glass, place a layer of yogurt',
+        'Add granola as the second layer',
+        'Add fresh blueberries',
+        'Repeat layers to the top',
+        'Finish with honey and pumpkin seeds',
       ],
       tip:
-          'El yogurt griego tiene el doble de proteína que el yogurt regular gracias al proceso de colado.',
+          'Greek yogurt has double the protein of regular yogurt thanks to the straining process.',
     ),
     RecipeCard(
       emoji: '🥘',
-      name: 'Curry de Garbanzos con Coco',
+      name: 'Chickpea Coconut Curry',
       calories: 300,
       protein: 14,
       carbs: 38,
       fat: 12,
       prepTime: 30,
       portions: 4,
-      category: 'Almuerzo',
+      category: 'Lunch',
       ingredients: [
-        '400g garbanzos cocidos',
-        '400ml leche de coco ligera',
-        '400g tomates triturados',
-        '1 cebolla',
-        '4 dientes de ajo',
-        '2 cdas pasta de curry rojo',
-        '1 cdta cúrcuma',
-        '1 cda aceite de coco',
+        '400g cooked chickpeas',
+        '400ml light coconut milk',
+        '400g crushed tomatoes',
+        '1 onion',
+        '4 cloves garlic',
+        '2 tbsp red curry paste',
+        '1 tsp turmeric',
+        '1 tbsp coconut oil',
       ],
       steps: [
-        'Sofríe la cebolla y el ajo en aceite de coco',
-        'Agrega la pasta de curry y la cúrcuma',
-        'Incorpora los tomates y cocina 5 min',
-        'Vierte la leche de coco y mezcla bien',
-        'Agrega los garbanzos y cocina 15 min a fuego lento',
-        'Sirve con arroz integral o pan naan',
+        'Sauté onion and garlic in coconut oil',
+        'Add curry paste and turmeric',
+        'Incorporate tomatoes and cook for 5 min',
+        'Pour in coconut milk and mix well',
+        'Add chickpeas and simmer for 15 min',
+        'Serve with brown rice or naan bread',
       ],
       tip:
-          'La cúrcuma tiene potentes propiedades antiinflamatorias y antioxidantes gracias a la curcumina.',
+          'Turmeric has potent anti-inflammatory and antioxidant properties thanks to curcumin.',
     ),
     RecipeCard(
       emoji: '🍱',
-      name: 'Bowl de Atún con Arroz Integral',
+      name: 'Tuna Bowl with Brown Rice',
       calories: 410,
       protein: 38,
       carbs: 45,
       fat: 9,
       prepTime: 15,
       portions: 2,
-      category: 'Almuerzo',
+      category: 'Lunch',
       ingredients: [
-        '2 latas de atún en agua',
-        '200g arroz integral cocido',
-        '1 pepino japonés',
-        '½ aguacate',
-        '2 cdas salsa ponzu',
-        '1 cda mayonesa light',
-        'Semillas de ajonjolí',
-        'Algas nori en tiras',
+        '2 cans tuna in water',
+        '200g cooked brown rice',
+        '1 Japanese cucumber',
+        '½ avocado',
+        '2 tbsp ponzu sauce',
+        '1 tbsp light mayo',
+        'Sesame seeds',
+        'Nori seaweed strips',
       ],
       steps: [
-        'Cocina el arroz integral y deja enfriar',
-        'Escurre bien el atún',
-        'Rebana el pepino en medias lunas',
-        'Corta el aguacate en cubos',
-        'Coloca el arroz en la base del bowl',
-        'Dispón los ingredientes encima y agrega la salsa',
+        'Cook brown rice and let cool',
+        'Drain tuna well',
+        'Slice cucumber into half moons',
+        'Dice avocado',
+        'Place rice at the bottom of the bowl',
+        'Arrange ingredients on top and add sauce',
       ],
       tip:
-          'El atún en agua es una de las fuentes de proteína más económicas y completas del mercado.',
+          'Tuna in water is one of the most economical and complete protein sources on the market.',
     ),
     RecipeCard(
       emoji: '🫚',
-      name: 'Ensalada de Pollo Caesar Saludable',
+      name: 'Healthy Chicken Caesar Salad',
       calories: 330,
       protein: 36,
       carbs: 14,
       fat: 14,
       prepTime: 20,
       portions: 2,
-      category: 'Almuerzo',
+      category: 'Lunch',
       ingredients: [
-        '300g pechuga de pollo cocida',
-        '1 lechuga romana grande',
-        '50g queso parmesano',
-        '30g croutones integrales',
-        '3 cdas aderezo Caesar ligero',
-        '1 limón',
-        'Ajo en polvo',
-        'Anchoas (opcional)',
+        '300g cooked chicken breast',
+        '1 large Romaine lettuce',
+        '50g parmesan cheese',
+        '30g whole wheat croutons',
+        '3 tbsp light Caesar dressing',
+        '1 lemon',
+        'Garlic powder',
+        'Anchovies (optional)',
       ],
       steps: [
-        'Corta el pollo en tiras y sazónalo',
-        'Cocina el pollo a la plancha hasta dorar',
-        'Trocea la lechuga romana en trozos grandes',
-        'Mezcla con el aderezo Caesar',
-        'Agrega el pollo caliente encima',
-        'Termina con parmesano y croutones',
+        'Cut chicken into strips and season',
+        'Grill chicken until golden',
+        'Chop Romaine lettuce into large pieces',
+        'Mix with Caesar dressing',
+        'Add hot chicken on top',
+        'Finish with parmesan and croutons',
       ],
       tip:
-          'La lechuga romana tiene más del doble de vitamina K que la lechuga iceberg.',
+          'Romaine lettuce has more than double the vitamin K of iceberg lettuce.',
+    ),
+
+    RecipeCard(
+      emoji: '🥗',
+      name: 'Quinoa Salad with Roasted Veggies',
+      calories: 320,
+      protein: 12,
+      carbs: 45,
+      fat: 10,
+      prepTime: 25,
+      portions: 2,
+      category: 'Lunch',
+      ingredients: [
+        '100g quinoa',
+        '1 zucchini',
+        '1 bell pepper',
+        'Olive oil',
+        'Lemon juice',
+      ],
+      steps: [
+        'Cook quinoa',
+        'Roast vegetables in the oven',
+        'Mix together and dress with lemon juice'
+      ],
+      tip: 'Quinoa is a great gluten-free carb source.',
+    ),
+    RecipeCard(
+      emoji: '🥣',
+      name: 'Greek Yogurt Parfait',
+      calories: 250,
+      protein: 15,
+      carbs: 30,
+      fat: 5,
+      prepTime: 5,
+      portions: 1,
+      category: 'Breakfast',
+      ingredients: [
+        '200g Greek yogurt',
+        'Handful of mixed berries',
+        '1 tbsp honey',
+        '2 tbsp granola',
+      ],
+      steps: [
+        'Layer yogurt in a glass',
+        'Add berries and granola',
+        'Drizzle with honey'
+      ],
+      tip: 'Greek yogurt is rich in probiotics for gut health.',
+    ),
+    RecipeCard(
+      emoji: '🥑',
+      name: 'Avocado and Egg Toast',
+      calories: 300,
+      protein: 14,
+      carbs: 25,
+      fat: 15,
+      prepTime: 10,
+      portions: 1,
+      category: 'Breakfast',
+      ingredients: [
+        '1 slice whole grain bread',
+        '1/2 avocado',
+        '1 egg',
+        'Salt and pepper',
+      ],
+      steps: [
+        'Toast the bread',
+        'Mash the avocado and spread it',
+        'Fry or poach the egg and place on top'
+      ],
+      tip: 'Avocados are packed with healthy monounsaturated fats.',
+    ),
+    RecipeCard(
+      emoji: '🍲',
+      name: 'Lentil and Vegetable Stew',
+      calories: 350,
+      protein: 18,
+      carbs: 50,
+      fat: 8,
+      prepTime: 40,
+      portions: 4,
+      category: 'Dinner',
+      ingredients: [
+        '200g lentils',
+        '2 carrots',
+        '1 onion',
+        'Vegetable broth',
+        'Spices',
+      ],
+      steps: [
+        'Sauté onions and carrots',
+        'Add lentils and broth',
+        'Simmer until lentils are tender'
+      ],
+      tip: 'Lentils are an excellent source of plant-based iron.',
+    ),
+    RecipeCard(
+      emoji: '🐟',
+      name: 'Baked Salmon with Asparagus',
+      calories: 400,
+      protein: 35,
+      carbs: 10,
+      fat: 20,
+      prepTime: 20,
+      portions: 2,
+      category: 'Dinner',
+      ingredients: [
+        '2 salmon fillets',
+        'Bunch of asparagus',
+        'Olive oil',
+        'Lemon',
+        'Salt and pepper',
+      ],
+      steps: [
+        'Place salmon and asparagus on a baking sheet',
+        'Drizzle with oil and season',
+        'Bake at 400°F for 15 minutes'
+      ],
+      tip: 'Salmon provides essential omega-3 fatty acids.',
+    ),
+    RecipeCard(
+      emoji: '🍗',
+      name: 'Chicken and Broccoli Stir-Fry',
+      calories: 350,
+      protein: 40,
+      carbs: 15,
+      fat: 12,
+      prepTime: 20,
+      portions: 2,
+      category: 'Lunch',
+      ingredients: [
+        '300g chicken breast',
+        '2 cups broccoli florets',
+        'Soy sauce',
+        'Ginger',
+        'Garlic',
+      ],
+      steps: [
+        'Cook chicken in a wok',
+        'Add broccoli and seasonings',
+        'Stir-fry until tender-crisp'
+      ],
+      tip: 'Broccoli is high in vitamin C and fiber.',
+    ),
+    RecipeCard(
+      emoji: '🌯',
+      name: 'Black Bean and Corn Burrito',
+      calories: 420,
+      protein: 15,
+      carbs: 60,
+      fat: 10,
+      prepTime: 15,
+      portions: 2,
+      category: 'Lunch',
+      ingredients: [
+        '1 can black beans',
+        '1 cup corn',
+        'Whole wheat tortillas',
+        'Salsa',
+      ],
+      steps: [
+        'Mix beans, corn, and salsa',
+        'Warm tortillas',
+        'Fill and roll'
+      ],
+      tip: 'Black beans provide a great mix of protein and complex carbs.',
+    ),
+    RecipeCard(
+      emoji: '🍝',
+      name: 'Zucchini Noodles with Pesto',
+      calories: 280,
+      protein: 8,
+      carbs: 12,
+      fat: 22,
+      prepTime: 15,
+      portions: 2,
+      category: 'Dinner',
+      ingredients: [
+        '2 large zucchinis',
+        '1/2 cup basil pesto',
+        'Cherry tomatoes',
+        'Parmesan cheese',
+      ],
+      steps: [
+        'Spiralize zucchinis',
+        'Toss with pesto',
+        'Top with tomatoes and cheese'
+      ],
+      tip: 'Zucchini noodles are a great low-carb alternative to pasta.',
+    ),
+    RecipeCard(
+      emoji: '🥪',
+      name: 'Turkey and Hummus Wrap',
+      calories: 320,
+      protein: 25,
+      carbs: 30,
+      fat: 12,
+      prepTime: 10,
+      portions: 1,
+      category: 'Lunch',
+      ingredients: [
+        'Whole wheat wrap',
+        'Sliced turkey breast',
+        'Hummus',
+        'Spinach',
+      ],
+      steps: [
+        'Spread hummus on wrap',
+        'Add turkey and spinach',
+        'Roll tightly and cut in half'
+      ],
+      tip: 'Hummus adds flavor and healthy fats to your wrap.',
+    ),
+    RecipeCard(
+      emoji: '🥚',
+      name: 'Veggie Omelet',
+      calories: 250,
+      protein: 20,
+      carbs: 5,
+      fat: 15,
+      prepTime: 10,
+      portions: 1,
+      category: 'Breakfast',
+      ingredients: [
+        '2 eggs',
+        'Spinach',
+        'Mushrooms',
+        'Bell peppers',
+        'Salt and pepper',
+      ],
+      steps: [
+        'Whisk eggs',
+        'Cook veggies in a pan',
+        'Pour eggs over veggies and fold when set'
+      ],
+      tip: 'Omelets are a great way to sneak in extra vegetables early in the day.',
+    ),
+    RecipeCard(
+      emoji: '🥤',
+      name: 'Berry Protein Smoothie',
+      calories: 280,
+      protein: 25,
+      carbs: 35,
+      fat: 4,
+      prepTime: 5,
+      portions: 1,
+      category: 'Snack',
+      ingredients: [
+        '1 scoop protein powder',
+        '1 cup mixed berries',
+        '1 cup almond milk',
+        'Handful of spinach',
+      ],
+      steps: [
+        'Add all ingredients to blender',
+        'Blend until smooth',
+      ],
+      tip: 'Smoothies are perfect for post-workout recovery.',
+    ),
+    RecipeCard(
+      emoji: '🥗',
+      name: 'Chickpea Salad',
+      calories: 300,
+      protein: 12,
+      carbs: 40,
+      fat: 10,
+      prepTime: 10,
+      portions: 2,
+      category: 'Lunch',
+      ingredients: [
+        '1 can chickpeas',
+        'Cucumber',
+        'Red onion',
+        'Feta cheese',
+        'Vinaigrette',
+      ],
+      steps: [
+        'Chop veggies',
+        'Mix with rinsed chickpeas',
+        'Toss with dressing and cheese'
+      ],
+      tip: 'Chickpeas are a filling source of fiber and protein.',
+    ),
+    RecipeCard(
+      emoji: '🥘',
+      name: 'Sweet Potato and Black Bean Chili',
+      calories: 380,
+      protein: 15,
+      carbs: 65,
+      fat: 5,
+      prepTime: 45,
+      portions: 4,
+      category: 'Dinner',
+      ingredients: [
+        '2 sweet potatoes',
+        '1 can black beans',
+        '1 can diced tomatoes',
+        'Chili powder',
+        'Cumin',
+      ],
+      steps: [
+        'Chop sweet potatoes',
+        'Simmer all ingredients together until potatoes are tender',
+      ],
+      tip: 'Sweet potatoes are packed with beta-carotene.',
+    ),
+    RecipeCard(
+      emoji: '🥪',
+      name: 'Tuna Salad Sandwich',
+      calories: 350,
+      protein: 30,
+      carbs: 30,
+      fat: 10,
+      prepTime: 10,
+      portions: 1,
+      category: 'Lunch',
+      ingredients: [
+        '1 can tuna',
+        'Greek yogurt (instead of mayo)',
+        'Celery',
+        'Whole wheat bread',
+      ],
+      steps: [
+        'Mix tuna, yogurt, and chopped celery',
+        'Serve on toasted bread',
+      ],
+      tip: 'Using Greek yogurt instead of mayo boosts protein and lowers fat.',
+    ),
+    RecipeCard(
+      emoji: '🥣',
+      name: 'Oatmeal with Almonds and Apples',
+      calories: 300,
+      protein: 10,
+      carbs: 45,
+      fat: 10,
+      prepTime: 10,
+      portions: 1,
+      category: 'Breakfast',
+      ingredients: [
+        '1/2 cup oats',
+        '1 apple, chopped',
+        '2 tbsp almonds',
+        'Cinnamon',
+      ],
+      steps: [
+        'Cook oats',
+        'Top with apples, almonds, and cinnamon',
+      ],
+      tip: 'Apples add natural sweetness and fiber.',
+    ),
+    RecipeCard(
+      emoji: '🍗',
+      name: 'Baked Lemon Herb Chicken',
+      calories: 300,
+      protein: 45,
+      carbs: 2,
+      fat: 10,
+      prepTime: 35,
+      portions: 4,
+      category: 'Dinner',
+      ingredients: [
+        '4 chicken breasts',
+        'Lemon juice',
+        'Olive oil',
+        'Mixed herbs',
+      ],
+      steps: [
+        'Marinate chicken',
+        'Bake at 375°F for 25-30 minutes',
+      ],
+      tip: 'Marinating chicken keeps it juicy and flavorful without adding many calories.',
+    ),
+    RecipeCard(
+      emoji: '🥗',
+      name: 'Caprese Salad',
+      calories: 250,
+      protein: 15,
+      carbs: 5,
+      fat: 18,
+      prepTime: 10,
+      portions: 2,
+      category: 'Snack',
+      ingredients: [
+        'Tomatoes',
+        'Fresh mozzarella',
+        'Basil leaves',
+        'Balsamic glaze',
+      ],
+      steps: [
+        'Slice tomatoes and cheese',
+        'Layer with basil',
+        'Drizzle with balsamic',
+      ],
+      tip: 'A simple, classic salad that is rich in calcium.',
+    ),
+    RecipeCard(
+      emoji: '🍲',
+      name: 'Minestrone Soup',
+      calories: 200,
+      protein: 8,
+      carbs: 35,
+      fat: 3,
+      prepTime: 40,
+      portions: 6,
+      category: 'Dinner',
+      ingredients: [
+        'Mixed vegetables (carrots, celery, zucchini)',
+        'Kidney beans',
+        'Pasta',
+        'Vegetable broth',
+      ],
+      steps: [
+        'Chop veggies and simmer in broth',
+        'Add beans and pasta near the end',
+      ],
+      tip: 'Soups are a great way to feel full on fewer calories.',
+    ),
+    RecipeCard(
+      emoji: '🥪',
+      name: 'Egg Salad Lettuce Wraps',
+      calories: 220,
+      protein: 15,
+      carbs: 5,
+      fat: 15,
+      prepTime: 15,
+      portions: 2,
+      category: 'Lunch',
+      ingredients: [
+        '4 hard-boiled eggs',
+        'Greek yogurt',
+        'Mustard',
+        'Lettuce leaves',
+      ],
+      steps: [
+        'Chop eggs and mix with yogurt and mustard',
+        'Serve in lettuce leaves',
+      ],
+      tip: 'Lettuce wraps are a great low-carb alternative to bread.',
+    ),
+    RecipeCard(
+      emoji: '🍎',
+      name: 'Apple and Peanut Butter',
+      calories: 200,
+      protein: 5,
+      carbs: 20,
+      fat: 10,
+      prepTime: 2,
+      portions: 1,
+      category: 'Snack',
+      ingredients: [
+        '1 apple',
+        '2 tbsp peanut butter',
+      ],
+      steps: [
+        'Slice apple',
+        'Dip in peanut butter',
+      ],
+      tip: 'A perfect balance of carbs, fat, and protein for a quick snack.',
+    ),
+    RecipeCard(
+      emoji: '🍤',
+      name: 'Shrimp and Quinoa Salad',
+      calories: 350,
+      protein: 30,
+      carbs: 40,
+      fat: 8,
+      prepTime: 20,
+      portions: 2,
+      category: 'Dinner',
+      ingredients: [
+        '300g shrimp',
+        '1 cup cooked quinoa',
+        'Cherry tomatoes',
+        'Lemon vinaigrette',
+      ],
+      steps: [
+        'Cook shrimp',
+        'Toss with quinoa and tomatoes',
+        'Dress with vinaigrette',
+      ],
+      tip: 'Shrimp is a low-calorie, high-protein seafood option.',
+    ),
+    RecipeCard(
+      emoji: '🥣',
+      name: 'Chia Seed Pudding',
+      calories: 250,
+      protein: 8,
+      carbs: 20,
+      fat: 15,
+      prepTime: 120,
+      portions: 1,
+      category: 'Breakfast',
+      ingredients: [
+        '3 tbsp chia seeds',
+        '1 cup almond milk',
+        '1 tbsp maple syrup',
+        'Vanilla extract',
+      ],
+      steps: [
+        'Mix all ingredients in a jar',
+        'Refrigerate for at least 2 hours',
+      ],
+      tip: 'Chia seeds absorb liquid to create a pudding-like texture and are high in fiber.',
+    ),
+    RecipeCard(
+      emoji: '🌮',
+      name: 'Turkey Tacos',
+      calories: 350,
+      protein: 25,
+      carbs: 30,
+      fat: 12,
+      prepTime: 20,
+      portions: 3,
+      category: 'Dinner',
+      ingredients: [
+        '1 lb ground turkey',
+        'Taco seasoning',
+        'Corn tortillas',
+        'Lettuce and tomato',
+      ],
+      steps: [
+        'Brown turkey with seasoning',
+        'Serve in tortillas with toppings',
+      ],
+      tip: 'Ground turkey is a leaner alternative to ground beef.',
+    ),
+    RecipeCard(
+      emoji: '🥗',
+      name: 'Spinach and Strawberry Salad',
+      calories: 280,
+      protein: 10,
+      carbs: 20,
+      fat: 18,
+      prepTime: 10,
+      portions: 2,
+      category: 'Lunch',
+      ingredients: [
+        'Fresh spinach',
+        'Sliced strawberries',
+        'Walnuts',
+        'Balsamic vinaigrette',
+      ],
+      steps: [
+        'Toss spinach, strawberries, and walnuts',
+        'Drizzle with dressing',
+      ],
+      tip: 'The vitamin C in strawberries helps your body absorb the iron from the spinach.',
+    ),
+    RecipeCard(
+      emoji: '🍗',
+      name: 'Chicken Salad with Grapes',
+      calories: 320,
+      protein: 25,
+      carbs: 20,
+      fat: 15,
+      prepTime: 15,
+      portions: 2,
+      category: 'Lunch',
+      ingredients: [
+        'Cooked chicken, diced',
+        'Halved grapes',
+        'Celery',
+        'Greek yogurt',
+      ],
+      steps: [
+        'Mix chicken, grapes, and celery',
+        'Bind with Greek yogurt',
+      ],
+      tip: 'Grapes add a refreshing sweetness to savory chicken salad.',
     ),
   ];
 
   void generate() {
     final rand = Random();
     final shuffled = List<RecipeCard>.from(_allRecipes)..shuffle(rand);
-    state = shuffled.take(10).toList();
-  }
-}
-
-// ==========================================
-// TIPS PROVIDER
-// ==========================================
-final tipsProvider =
-    StateNotifierProvider<TipsNotifier, List<NutritionTip>>((ref) {
-  final user = ref.watch(authProvider).user;
-  return TipsNotifier(user);
-});
-
-class TipsNotifier extends StateNotifier<List<NutritionTip>> {
-  TipsNotifier(UserProfile? user) : super(_buildTips(user));
-
-  static List<NutritionTip> _buildTips(UserProfile? user) {
-    final isWeightLoss =
-        user?.goal.toLowerCase().contains('perder') == true ||
-            user?.goal.toLowerCase().contains('pérdida') == true;
-    final isMuscleGain =
-        user?.goal.toLowerCase().contains('ganar') == true ||
-            user?.goal.toLowerCase().contains('músculo') == true;
-    final userWeight = user?.weight ?? 0;
-
-    final tips = [
-      // HIDRATACIÓN
-      NutritionTip(
-        emoji: '💧',
-        title: 'Hidratación al despertar',
-        description:
-            'Bebe un vaso de agua (300ml) inmediatamente al despertar. Tu cuerpo se deshidrata durante el sueño y reactivar el metabolismo con agua puede aumentar tu quema de calorías hasta un 30% en la siguiente hora.',
-        category: 'Hidratación',
-        color: Colors.lightBlue,
-      ),
-      NutritionTip(
-        emoji: '🫗',
-        title: 'Regla del vaso antes de comer',
-        description:
-            'Bebe un vaso de agua 20-30 minutos antes de cada comida. Estudios demuestran que reduce la ingesta calórica en un 13% y mejora la digestión al preparar el sistema digestivo.',
-        category: 'Hidratación',
-        color: Colors.blue,
-      ),
-      // PROTEÍNA
-      NutritionTip(
-        emoji: '💪',
-        title: 'Proteína en el desayuno',
-        description:
-            'Incluir al menos 25-30g de proteína en el desayuno reduce significativamente el hambre durante el día. Prioriza huevos, yogurt griego o batido de proteína para comenzar el día.',
-        category: 'Proteínas',
-        color: Colors.deepPurple,
-      ),
-      NutritionTip(
-        emoji: '🥩',
-        title: 'Distribuye tu proteína',
-        description:
-            'Tu cuerpo absorbe mejor la proteína en 4-5 dosis de 25-40g durante el día. ${userWeight > 0 ? "Con tu peso de ${userWeight.toStringAsFixed(0)} lb, busca consumir ${(userWeight * 0.8).round()}g de proteína total diaria." : "Distribuye tu meta proteica entre tus comidas principales."}',
-        category: 'Proteínas',
-        color: Colors.purple,
-      ),
-      // COMIDAS
-      NutritionTip(
-        emoji: '🕐',
-        title: 'Horario consistente de comidas',
-        description:
-            'Comer a horas fijas entrena tu metabolismo y regula las hormonas del hambre (grelina y leptina). Tu cuerpo anticipa la comida y optimiza la digestión cuando hay un patrón establecido.',
-        category: 'Hábitos',
-        color: Colors.orange,
-      ),
-      NutritionTip(
-        emoji: '🥗',
-        title: 'Llena la mitad del plato con vegetales',
-        description:
-            'La regla del plato saludable indica que ½ debe ser vegetales, ¼ proteína y ¼ carbohidratos complejos. Los vegetales aportan fibra, vitaminas y minerales con muy pocas calorías.',
-        category: 'Alimentación',
-        color: Colors.green,
-      ),
-      NutritionTip(
-        emoji: '🍽️',
-        title: 'Come lento y mastica bien',
-        description:
-            'La señal de saciedad tarda 20 minutos en llegar al cerebro. Comer despacio y masticar 20-30 veces por bocado mejora la digestión, reduce la ingesta calórica y aumenta la absorción de nutrientes.',
-        category: 'Hábitos',
-        color: Colors.teal,
-      ),
-      // ESPECÍFICOS DEL OBJETIVO
-      if (isWeightLoss) ...[
-        NutritionTip(
-          emoji: '🔥',
-          title: 'Déficit calórico sostenible',
-          description:
-              'Un déficit de 300-500 kcal/día produce una pérdida de 0.5-1 lb por semana sin perder masa muscular. Déficits mayores provocan pérdida de músculo y rebote. La paciencia es tu mejor herramienta.',
-          category: 'Pérdida de peso',
-          color: Colors.red,
-        ),
-        NutritionTip(
-          emoji: '🌙',
-          title: 'Cierra la cocina a las 8pm',
-          description:
-              'Terminar de comer 2-3 horas antes de dormir mejora la calidad del sueño y evita el almacenamiento de grasa nocturno. Si tienes hambre, elige un snack proteico pequeño como 100g de queso cottage.',
-          category: 'Pérdida de peso',
-          color: Colors.indigo,
-        ),
-      ],
-      if (isMuscleGain) ...[
-        NutritionTip(
-          emoji: '📈',
-          title: 'Superávit calórico controlado',
-          description:
-              'Para ganar músculo de calidad necesitas un superávit de 250-350 kcal/día. Más que eso genera grasa innecesaria. La clave es la consistencia y el entrenamiento progresivo combinado.',
-          category: 'Ganancia muscular',
-          color: Colors.teal,
-        ),
-        NutritionTip(
-          emoji: '⚡',
-          title: 'Carbohidratos pre-entrenamiento',
-          description:
-              'Consume 30-60g de carbohidratos complejos (avena, plátano, arroz) 1 hora antes de entrenar. Son el combustible principal del músculo y mejoran el rendimiento hasta en un 20% en sesiones de fuerza.',
-          category: 'Ganancia muscular',
-          color: Colors.amber,
-        ),
-      ],
-      // SUEÑO Y RECUPERACIÓN
-      NutritionTip(
-        emoji: '😴',
-        title: 'El sueño es nutrición',
-        description:
-            'Dormir menos de 7 horas aumenta el cortisol (hormona del estrés), dispara la grelina (hambre) y reduce la leptina (saciedad). Priorizar 7-9 horas de sueño puede ser tan importante como tu dieta.',
-        category: 'Estilo de vida',
-        color: Colors.indigo,
-      ),
-      NutritionTip(
-        emoji: '🧘',
-        title: 'Gestión del estrés y alimentación',
-        description:
-            'El estrés crónico eleva el cortisol que promueve el almacenamiento de grasa abdominal. Técnicas como respiración profunda por 5 minutos antes de comer reducen las comidas emocionales.',
-        category: 'Estilo de vida',
-        color: Colors.pink,
-      ),
-      // ALIMENTOS CLAVE
-      NutritionTip(
-        emoji: '🫐',
-        title: 'Poder de los frutos rojos',
-        description:
-            'Los arándanos, fresas y frambuesas tienen el mayor contenido de antioxidantes de todas las frutas. Combaten el estrés oxidativo, mejoran la memoria y solo aportan 50-60 kcal por 100g.',
-        category: 'Superalimentos',
-        color: Colors.purple,
-      ),
-      NutritionTip(
-        emoji: '🥑',
-        title: 'Grasas saludables del aguacate',
-        description:
-            'El aguacate contiene ácido oleico (igual que el aceite de oliva), que activa genes que reducen la inflamación. Sus grasas monoinsaturadas mejoran la absorción de vitaminas A, D, E y K.',
-        category: 'Superalimentos',
-        color: Colors.green,
-      ),
-      NutritionTip(
-        emoji: '🐟',
-        title: 'Omega-3: tu aliado diario',
-        description:
-            'El pescado azul (salmón, sardinas, trucha) 2-3 veces por semana aporta omega-3 EPA y DHA que reducen triglicéridos, mejoran el ánimo y protegen el corazón con potencia anti-inflamatoria.',
-        category: 'Grasas saludables',
-        color: Colors.cyan,
-      ),
-      // FIBRA Y DIGESTIÓN
-      NutritionTip(
-        emoji: '🌱',
-        title: 'Meta de 25-38g de fibra diaria',
-        description:
-            'La fibra alimenta las bacterias beneficiosas del intestino, controla el azúcar en sangre y produce saciedad. Incluye legumbres, avena, vegetales y frutas con cáscara en tu dieta diaria.',
-        category: 'Digestión',
-        color: Colors.green,
-      ),
-      NutritionTip(
-        emoji: '🦠',
-        title: 'Cuida tu microbioma',
-        description:
-            'El 70% de tu sistema inmune está en el intestino. Consume alimentos fermentados (yogurt, kéfir, chucrut) y prebióticos (ajo, cebolla, plátano verde) regularmente para mantener una flora intestinal diversa.',
-        category: 'Digestión',
-        color: Colors.teal,
-      ),
-      // AZÚCAR Y PROCESADOS
-      NutritionTip(
-        emoji: '🚫',
-        title: 'Reduce el azúcar añadido',
-        description:
-            'La OMS recomienda no superar 25g (6 cdtas) de azúcar añadido al día. Lee etiquetas y busca palabras como "jarabe de maíz", "dextrosa", "maltosa". Los ultraprocesados son su mayor fuente oculta.',
-        category: 'Nutrición',
-        color: Colors.red,
-      ),
-      NutritionTip(
-        emoji: '📦',
-        title: 'La regla de los 5 ingredientes',
-        description:
-            'Si un producto tiene más de 5 ingredientes o contiene palabras que no puedes pronunciar, probablemente es ultraprocesado. Opta por alimentos con ingredientes simples y reconocibles.',
-        category: 'Nutrición',
-        color: Colors.orange,
-      ),
-      // MEAL PREP
-      NutritionTip(
-        emoji: '📅',
-        title: 'Meal prep dominical',
-        description:
-            'Dedicar 2 horas el domingo a preparar proteínas, granos y vegetales cocidos reduce las probabilidades de elegir alimentos poco saludables en un 80%. La preparación es la clave del éxito nutricional.',
-        category: 'Planificación',
-        color: Colors.blue,
-      ),
-      NutritionTip(
-        emoji: '🥡',
-        title: 'Snacks saludables estratégicos',
-        description:
-            'Tener snacks pre-portados y listos (frutos secos, yogurt griego, huevos cocidos) evita decisiones impulsivas cuando el hambre ataca. El hambre extrema es el mayor saboteador de la dieta.',
-        category: 'Planificación',
-        color: Colors.amber,
-      ),
-      // ADICIONALES
-      NutritionTip(
-        emoji: '☀️',
-        title: 'Vitamina D y metabolismo',
-        description:
-            'El 40% de la población tiene deficiencia de vitamina D, asociada a mayor acumulación de grasa, menor masa muscular y bajo estado de ánimo. 15-20 min de sol diario o suplementación pueden marcar la diferencia.',
-        category: 'Micronutrientes',
-        color: Colors.yellow,
-      ),
-      NutritionTip(
-        emoji: '🧂',
-        title: 'Control inteligente del sodio',
-        description:
-            'El exceso de sodio produce retención de líquidos y eleva la presión arterial. La meta es menos de 2,300mg/día. Cocina en casa, usa hierbas en lugar de sal y enjuaga las conservas en lata.',
-        category: 'Micronutrientes',
-        color: Colors.grey,
-      ),
-      NutritionTip(
-        emoji: '🏃',
-        title: 'Caminar 10 min después de comer',
-        description:
-            'Una caminata ligera de 10 minutos después de las comidas principales reduce el pico de glucosa en sangre hasta en un 30% y mejora la sensibilidad a la insulina de forma inmediata.',
-        category: 'Actividad',
-        color: Colors.green,
-      ),
-      NutritionTip(
-        emoji: '🎯',
-        title: 'Progreso, no perfección',
-        description:
-            'Un 80% de adherencia a tu plan es suficiente para ver resultados. El 20% de flexibilidad evita la mentalidad "todo o nada" que lleva al abandono. La consistencia a largo plazo siempre supera la perfección temporal.',
-        category: 'Mentalidad',
-        color: Colors.pink,
-      ),
-    ];
-
-    return tips;
-  }
-
-  void toggleFavorite(int index) {
-    final updated = List<NutritionTip>.from(state);
-    updated[index] = NutritionTip(
-      emoji: state[index].emoji,
-      title: state[index].title,
-      description: state[index].description,
-      category: state[index].category,
-      color: state[index].color,
-      isFavorite: !state[index].isFavorite,
-    );
-    state = updated;
+    state = shuffled.take(20).toList();
   }
 }
 
@@ -883,7 +1178,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -910,41 +1205,16 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
     final computed = ref.read(computedProvider);
     final targets = ref.read(dailyTargetsProvider);
     final user = ref.read(authProvider).user;
-    final meals = ref.read(dailyMealsProvider);
 
     final buf = StringBuffer();
-    buf.writeln(
-        'Calorías: ${computed.currentCalories}/${targets.targetCalories} kcal');
-    buf.writeln(
-        'Proteína: ${computed.currentProtein.round()}/${targets.targetProtein.round()}g');
-    buf.writeln(
-        'Carbs: ${computed.currentCarbs.round()}/${targets.targetCarbs.round()}g');
-    buf.writeln(
-        'Grasas: ${computed.currentFat.round()}/${targets.targetFat.round()}g');
-    buf.writeln(
-        'Hidratación: ${computed.currentHydrationMl.round()}/${computed.targetHydrationMl.round()} ml');
-    buf.writeln('Comidas registradas: ${computed.mealCount}');
-    buf.writeln(
-        'Progreso diario: ${(computed.dailyProgress(targets) * 100).round()}%');
-
     if (user != null) {
-      buf.writeln('Objetivo: ${user.goal}');
-      buf.writeln(
-          'Peso: ${user.weight} lb, Altura: ${user.heightDisplay}, Edad: ${user.age}');
-      buf.writeln(
-          'IMC: ${NutritionCalculator.getIMC(user).toStringAsFixed(1)}');
-      if (user.dietaryPreferences.isNotEmpty) {
-        buf.writeln('Restricciones: ${user.dietaryPreferences.join(", ")}');
-      }
+      buf.writeln('Basic Profile: Goal [${user.goal}], Weight [${user.weight} lb]');
     }
-
-    if (meals.isNotEmpty) {
-      buf.writeln('\nComidas de hoy:');
-      for (var m in meals) {
-        buf.writeln(
-            '- ${m.food.name} (${m.quantityGrams.round()}g, ${m.scaledCalories} kcal)');
-      }
-    }
+    
+    buf.writeln('Current Daily Summary:');
+    buf.writeln('- Calories consumed: ${computed.currentCalories} of ${targets.targetCalories} kcal');
+    buf.writeln('- Macros: Protein ${computed.currentProtein.round()}g | Carbs ${computed.currentCarbs.round()}g | Fats ${computed.currentFat.round()}g');
+    buf.writeln('- General progress: ${(computed.dailyProgress(targets) * 100).round()}%');
 
     return buf.toString();
   }
@@ -981,13 +1251,14 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final lang = ref.watch(settingsProvider).language;
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             // --- HEADER ---
-            _buildHeader(context, isDark),
+            _buildHeader(context, isDark, lang),
 
             // --- TABS ---
             Container(
@@ -1003,11 +1274,10 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
                 indicatorWeight: 3,
                 labelStyle: const TextStyle(
                     fontSize: 12, fontWeight: FontWeight.bold),
-                tabs: const [
-                  Tab(icon: Icon(Icons.chat_bubble_outline, size: 18), text: 'Chat'),
-                  Tab(icon: Icon(Icons.restaurant_menu, size: 18), text: 'Recetas'),
-                  Tab(icon: Icon(Icons.bar_chart_rounded, size: 18), text: 'Mi Día'),
-                  Tab(icon: Icon(Icons.lightbulb_outline, size: 18), text: 'Tips'),
+                tabs: [
+                  Tab(icon: const Icon(Icons.chat_bubble_outline, size: 18), text: 'Chat'),
+                  Tab(icon: const Icon(Icons.restaurant_menu, size: 18), text: 'Recipes'),
+                  Tab(icon: const Icon(Icons.bar_chart_rounded, size: 18), text: 'My Summary'),
                 ],
               ),
             ),
@@ -1020,7 +1290,6 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
                   _buildChatTab(context, isDark),
                   _buildRecipesTab(context, isDark),
                   _buildDailySummaryTab(context, isDark),
-                  _buildTipsTab(context, isDark),
                 ],
               ),
             ),
@@ -1033,7 +1302,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
   // ──────────────────────────────────────────
   // HEADER
   // ──────────────────────────────────────────
-  Widget _buildHeader(BuildContext context, bool isDark) {
+  Widget _buildHeader(BuildContext context, bool isDark, AppLanguage lang) {
     final theme = Theme.of(context);
     final user = ref.watch(authProvider).user;
     return Container(
@@ -1091,8 +1360,8 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
                     const SizedBox(width: 5),
                     Text(
                       user != null
-                          ? 'Hola, ${user.name.split(' ').first}'
-                          : 'Asistente nutricional IA',
+                          ? 'Hello, ${user.name.split(' ').first}'
+                          : AppStrings.assistant.assistantSubtitle(lang),
                       style: const TextStyle(
                           color: Colors.white70, fontSize: 12),
                     ),
@@ -1107,12 +1376,12 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
             onPressed: () {
               ref.read(geminiServiceProvider).resetChat();
               ref.read(chatProvider.notifier).addMessage(ChatMessage(
-                    text: '🔄 Chat reiniciado. ¿En qué puedo ayudarte?',
+                    text: AppStrings.assistant.chatResetMsg(lang),
                     isUser: false,
                     timestamp: DateTime.now(),
                   ));
             },
-            tooltip: 'Reiniciar chat',
+            tooltip: AppStrings.assistant.resetChat(lang),
           ),
         ],
       ),
@@ -1282,29 +1551,12 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
 
   Widget _buildQuickActions(BuildContext context, bool isDark) {
     final theme = Theme.of(context);
+    final lang = ref.watch(settingsProvider).language;
     final actions = [
       {
         'icon': '📊',
-        'label': 'Mi resumen',
-        'query': 'Dame un resumen y análisis de mi día nutricional de hoy'
-      },
-      {
-        'icon': '🍳',
-        'label': 'Receta rápida',
-        'query':
-            'Dame una receta alta en proteína adaptada a mi objetivo: ${ref.read(authProvider).user?.goal}'
-      },
-      {
-        'icon': '💡',
-        'label': 'Consejo',
-        'query':
-            '¿Qué consejo nutricional me das basado en mi progreso de hoy?'
-      },
-      {
-        'icon': '🎯',
-        'label': 'Mi plan',
-        'query':
-            'Analiza mi perfil y dime qué debo comer para cumplir mi objetivo de ${ref.read(authProvider).user?.goal}'
+        'label': 'My Summary',
+        'query': 'Give me a summary and analysis of my nutritional day today'
       },
     ];
 
@@ -1344,6 +1596,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
 
   Widget _buildInputBar(BuildContext context, bool isDark) {
     final theme = Theme.of(context);
+    final lang = ref.watch(settingsProvider).language;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       decoration: BoxDecoration(
@@ -1364,7 +1617,10 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
               textInputAction: TextInputAction.send,
               onSubmitted: _sendMessage,
               decoration: InputDecoration(
-                hintText: 'Pregúntame algo personalizado...',
+                hintText: lang == AppLanguage.es ? 'Pregúntame algo personalizado...' :
+                          lang == AppLanguage.fr ? 'Demandez-moi quelque chose de personnalisé...' :
+                          lang == AppLanguage.it ? 'Chiedimi qualcosa di personalizzato...' :
+                          'Ask me something personalized...',
                 hintStyle: TextStyle(
                     color: theme.colorScheme.onSurface.withOpacity(0.3)),
                 filled: true,
@@ -1412,6 +1668,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
   Widget _buildRecipesTab(BuildContext context, bool isDark) {
     final theme = Theme.of(context);
     final recipes = ref.watch(recipesProvider);
+    final lang = ref.watch(settingsProvider).language;
     final user = ref.watch(authProvider).user;
 
     return Column(
@@ -1441,7 +1698,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '10 Recetas para ti',
+                      '10 Recipes for you',
                       style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: theme.colorScheme.onSurface,
@@ -1449,8 +1706,8 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
                     ),
                     Text(
                       user != null
-                          ? 'Adaptadas a tu objetivo: ${user.goal}'
-                          : 'Generadas para tu perfil nutricional',
+                          ? 'Adapted to your goal: ${user.goal}'
+                          : 'Generated for your nutritional profile',
                       style: TextStyle(
                           fontSize: 11,
                           color:
@@ -1463,7 +1720,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
                 onPressed: () =>
                     ref.read(recipesProvider.notifier).generate(),
                 icon: const Icon(Icons.shuffle_rounded, size: 16),
-                label: const Text('Generar', style: TextStyle(fontSize: 12)),
+                label: const Text('Refresh', style: TextStyle(fontSize: 12)),
               ),
             ],
           ),
@@ -1485,10 +1742,11 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
   Widget _buildRecipeItem(BuildContext context, RecipeCard recipe,
       int index, bool isDark) {
     final theme = Theme.of(context);
+    final lang = ref.watch(settingsProvider).language;
     final categoryColors = {
-      'Desayuno': Colors.orange,
-      'Almuerzo': Colors.green,
-      'Cena': Colors.indigo,
+      'Breakfast': Colors.orange,
+      'Lunch': Colors.green,
+      'Dinner': Colors.indigo,
       'Snack': Colors.pink,
     };
     final color =
@@ -1542,7 +1800,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
                         color: color,
                         fontWeight: FontWeight.bold)),
               ),
-              Text('${recipe.prepTime} min • ${recipe.portions} porcs.',
+              Text('${recipe.prepTime} min • ${recipe.portions} portions',
                   style: TextStyle(
                       fontSize: 11,
                       color: theme.colorScheme.onSurface.withOpacity(0.5))),
@@ -1566,17 +1824,17 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
                       children: [
                         _macroChip('🔥', '${recipe.calories}', 'kcal',
                             Colors.red),
-                        _macroChip('💪', '${recipe.protein}g', 'Prot',
+                        _macroChip('💪', '${recipe.protein}g', AppStrings.dash.protein(lang),
                             Colors.blue),
-                        _macroChip('🌾', '${recipe.carbs}g', 'Carbs',
+                        _macroChip('🌾', '${recipe.carbs}g', AppStrings.dash.carbs(lang),
                             Colors.green),
-                        _macroChip('🥑', '${recipe.fat}g', 'Grasas',
+                        _macroChip('🥑', '${recipe.fat}g', AppStrings.dash.fat(lang),
                             Colors.orange),
                       ],
                     ),
                   ),
                   const SizedBox(height: 14),
-                  _sectionLabel('📝 Ingredientes'),
+                  _sectionLabel(AppStrings.assistant.ingredients(lang)),
                   const SizedBox(height: 6),
                   ...recipe.ingredients.map((ing) => Padding(
                         padding: const EdgeInsets.only(bottom: 3),
@@ -1594,7 +1852,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
                         ),
                       )),
                   const SizedBox(height: 12),
-                  _sectionLabel('👨‍🍳 Preparación'),
+                  _sectionLabel(AppStrings.assistant.preparation(lang)),
                   const SizedBox(height: 6),
                   ...recipe.steps.asMap().entries.map((e) => Padding(
                         padding: const EdgeInsets.only(bottom: 4),
@@ -1650,6 +1908,45 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
                       ],
                     ),
                   ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () {
+                        final recipeFood = FoodItem(
+                          id: 'recipe_${recipe.name.hashCode}',
+                          name: recipe.name,
+                          calories: recipe.calories,
+                          protein: recipe.protein.toDouble(),
+                          carbs: recipe.carbs.toDouble(),
+                          fat: recipe.fat.toDouble(),
+                          category: 'Recipe',
+                          imageUrl: '',
+                          servingSize: 100, // We use 100g so that passing 100.0 adds exactly these macros
+                        );
+                        ref.read(dailyMealsProvider.notifier).addFoodWithQuantity(recipeFood, 100.0);
+                        
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('✅ ${recipe.name} added to your Meal Log!'),
+                            backgroundColor: Colors.green,
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.add_circle_outline, size: 20),
+                      label: Text(lang == AppLanguage.es ? 'Añadir a mi Registro Diario' : 'Add to Daily Log', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -1689,6 +1986,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
     final user = ref.watch(authProvider).user;
     final meals = ref.watch(dailyMealsProvider);
     final streak = ref.watch(streakProvider);
+    final lang = ref.watch(settingsProvider).language;
 
     final progress = computed.dailyProgress(targets);
     final percent = (progress * 100).round();
@@ -1697,29 +1995,29 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
     final hour = now.hour;
     String mealPeriod;
     if (hour < 11) {
-      mealPeriod = '🌅 Buenos días';
+      mealPeriod = AppStrings.assistant.morning(lang);
     } else if (hour < 14) {
-      mealPeriod = '☀️ Hora del almuerzo';
+      mealPeriod = AppStrings.assistant.lunch(lang);
     } else if (hour < 19) {
-      mealPeriod = '🌤️ Tarde';
+      mealPeriod = AppStrings.assistant.afternoon(lang);
     } else {
-      mealPeriod = '🌙 Noche';
+      mealPeriod = AppStrings.assistant.night(lang);
     }
 
     Color progressColor;
     String progressLabel;
     if (progress >= 0.9) {
       progressColor = Colors.green;
-      progressLabel = '¡Excelente! Meta cumplida 🏆';
+      progressLabel = AppStrings.assistant.statusExcellent(lang);
     } else if (progress >= 0.6) {
       progressColor = theme.colorScheme.primary;
-      progressLabel = 'Buen progreso, ¡sigue así!';
+      progressLabel = AppStrings.assistant.statusGood(lang);
     } else if (progress >= 0.3) {
       progressColor = Colors.orange;
-      progressLabel = 'Puedes mejorar hoy 💪';
+      progressLabel = AppStrings.assistant.statusImprove(lang);
     } else {
       progressColor = Colors.red;
-      progressLabel = 'Empieza a registrar comidas';
+      progressLabel = AppStrings.assistant.statusStart(lang);
     }
 
     return SingleChildScrollView(
@@ -1747,7 +2045,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
                     const Icon(Icons.whatshot_rounded,
                         color: Colors.orange, size: 16),
                     const SizedBox(width: 4),
-                    Text('$streak días',
+                    Text('$streak ${AppStrings.dash.days(lang)}',
                         style: const TextStyle(
                             color: Colors.orange,
                             fontWeight: FontWeight.bold,
@@ -1788,8 +2086,8 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Progreso del día',
-                              style: TextStyle(
+                          Text(AppStrings.assistant.dailyProgress(lang),
+                              style: const TextStyle(
                                   color: Colors.white70, fontSize: 13)),
                           Text('$percent%',
                               style: const TextStyle(
@@ -1834,7 +2132,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
           const SizedBox(height: 16),
 
           // Macros grid
-          _summarySection('📊 Macronutrientes del día'),
+          _summarySection('📊 Daily Macronutrients'),
           const SizedBox(height: 10),
           GridView.count(
             crossAxisCount: 2,
@@ -1844,44 +2142,116 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
             crossAxisSpacing: 10,
             childAspectRatio: 2.0,
             children: [
-              _macroSummaryCard('🔥 Calorías', computed.currentCalories,
+              _macroSummaryCard('🔥 Calories', computed.currentCalories,
                   targets.targetCalories, 'kcal', Colors.red, isDark),
-              _macroSummaryCard('💪 Proteína',
+              _macroSummaryCard('💪 Protein',
                   computed.currentProtein.round(),
                   targets.targetProtein.round(), 'g', Colors.blue, isDark),
               _macroSummaryCard('🌾 Carbs', computed.currentCarbs.round(),
                   targets.targetCarbs.round(), 'g', Colors.green, isDark),
-              _macroSummaryCard('🥑 Grasas', computed.currentFat.round(),
+              _macroSummaryCard('🥑 Fats', computed.currentFat.round(),
                   targets.targetFat.round(), 'g', Colors.orange, isDark),
             ],
           ),
           const SizedBox(height: 16),
 
           // Hydration
-          _summarySection('💧 Hidratación'),
+          _summarySection('💧 Hydration'),
           const SizedBox(height: 10),
           _hydrationSummaryCard(computed, isDark),
           const SizedBox(height: 16),
 
           // User profile snapshot
           if (user != null) ...[
-            _summarySection('👤 Tu perfil nutricional'),
+            _summarySection('👤 Your Nutritional Profile'),
             const SizedBox(height: 10),
             _profileSnapshotCard(user, isDark),
             const SizedBox(height: 16),
           ],
 
           // Today's meals
-          _summarySection(
-              '🍽️ Comidas registradas hoy (${meals.length})'),
+          _summarySection('🍽️ Meals Registered Today (${meals.length})'),
           const SizedBox(height: 10),
           if (meals.isEmpty)
-            _emptyMealsCard(isDark)
+            Center(
+              child: Text(lang == AppLanguage.es ? 'No tienes comidas registradas' : 'No meals registered today',
+                  style: TextStyle(
+                      color: theme.colorScheme.onSurface.withOpacity(0.5),
+                      fontStyle: FontStyle.italic)),
+            )
           else
-            ...meals.asMap().entries.map((e) =>
-                _mealLogItem(context, e.value, e.key, isDark)),
+            ...meals.map((m) {
+              final isDarkCard = isDark;
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: isDarkCard ? const Color(0xFF1E1E1E) : Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                        color: Colors.black.withOpacity(0.02),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2))
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(Icons.restaurant,
+                          color: theme.colorScheme.primary, size: 18),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(m.food.name,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14)),
+                          Text(
+                              '${m.quantityGrams.round()}g • ${m.scaledCalories} kcal',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: theme.colorScheme.onSurface
+                                      .withOpacity(0.5))),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 24),
+          _summarySection('📅 Your Daily Meal Plan'),
+          const SizedBox(height: 10),
+          Consumer(builder: (context, ref, child) {
+            final weeklyPlan = ref.watch(mealPlanProvider);
+            final activeDay = ref.watch(activeDayIndexProvider);
+            if (weeklyPlan == null) {
+              return Center(
+                child: Text('No active meal plan. Generate one in the Plan tab!', 
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.5))),
+              );
+            }
+            return DayPlanWidget(
+              dayIndex: activeDay,
+              dayPlan: weeklyPlan.dailyPlans[activeDay],
+              isCompleted: ref.watch(completedDaysProvider).contains(activeDay),
+              onAddFood: (mealIndex) {},
+              onRemoveFood: (mealIndex, itemId) {},
+            );
+          }),
+          const SizedBox(height: 24),
 
           // AI Insight button
           _buildDaySummaryButton(context, isDark),
@@ -1994,8 +2364,8 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
   }
 
   Widget _profileSnapshotCard(UserProfile user, bool isDark) {
-    final imc = NutritionCalculator.getIMC(user);
-    final imcClass = NutritionCalculator.getIMCClassification(imc);
+    final imc = NutritionLogic.getIMC(user);
+    final imcClass = NutritionLogic.getIMCClassification(imc);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -2014,10 +2384,10 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _profileStat(
-                  '${user.weight.toStringAsFixed(1)} lb', 'Peso'),
-              _profileStat(user.heightDisplay, 'Talla'),
-              _profileStat('${user.age} años', 'Edad'),
-              _profileStat(imc.toStringAsFixed(1), 'IMC'),
+                  '${user.weight.toStringAsFixed(1)} lb', 'Weight'),
+              _profileStat(user.heightDisplay, 'Height'),
+              _profileStat('${user.age} yrs', 'Age'),
+              _profileStat(imc.toStringAsFixed(1), 'BMI'),
             ],
           ),
           const SizedBox(height: 10),
@@ -2029,7 +2399,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
-              '🎯 Objetivo: ${user.goal} • $imcClass',
+              '🎯 Goal: ${user.goal} • $imcClass',
               style: const TextStyle(
                   fontSize: 12, fontWeight: FontWeight.w600),
             ),
@@ -2128,11 +2498,11 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
         children: [
           Text('🍽️', style: TextStyle(fontSize: 36)),
           SizedBox(height: 8),
-          Text('Aún no hay comidas registradas hoy',
+          Text('No meals registered today',
               textAlign: TextAlign.center,
               style: TextStyle(fontWeight: FontWeight.bold)),
           SizedBox(height: 4),
-          Text('Ve a "Comidas" para registrar tu primer alimento',
+          Text('Go to "Meals" to log your first food',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: Colors.grey)),
         ],
@@ -2149,11 +2519,11 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
           _tabController.animateTo(0);
           Future.delayed(const Duration(milliseconds: 300), () {
             _sendMessage(
-                'Dame un análisis completo y personalizado de mi día nutricional con recomendaciones para mejorar.');
+                'Give me a complete and personalized analysis of my nutritional day with recommendations for improvement.');
           });
         },
         icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-        label: const Text('Analizar mi día con IA',
+        label: const Text('Analyze my day with AI',
             style: TextStyle(fontWeight: FontWeight.bold)),
         style: ElevatedButton.styleFrom(
           backgroundColor: theme.colorScheme.primary,
@@ -2161,281 +2531,6 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen>
           padding: const EdgeInsets.symmetric(vertical: 14),
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16)),
-        ),
-      ),
-    );
-  }
-
-  // ──────────────────────────────────────────
-  // TAB 4: TIPS PERSONALIZADOS
-  // ──────────────────────────────────────────
-  Widget _buildTipsTab(BuildContext context, bool isDark) {
-    final theme = Theme.of(context);
-    final tips = ref.watch(tipsProvider);
-    final user = ref.watch(authProvider).user;
-
-    // Unique categories
-    final categories = ['Todos', ...tips.map((t) => t.category).toSet()];
-
-    return DefaultTabController(
-      length: 1,
-      child: StatefulBuilder(
-        builder: (context, setStateLocal) {
-          String selectedCat = 'Todos';
-          return StatefulBuilder(
-            builder: (context, setStateInner) {
-              final filtered = selectedCat == 'Todos'
-                  ? tips
-                  : tips.where((t) => t.category == selectedCat).toList();
-
-              return Column(
-                children: [
-                  // Header
-                  Container(
-                    margin: const EdgeInsets.all(16),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Colors.amber.withOpacity(0.15),
-                          Colors.orange.withOpacity(0.05),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                          color: Colors.amber.withOpacity(0.3)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Text('💡',
-                            style: TextStyle(fontSize: 24)),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${tips.length} Tips Personalizados',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14),
-                              ),
-                              Text(
-                                user != null
-                                    ? 'Para: ${user.goal} • ${user.activityLevel}'
-                                    : 'Consejos para mejorar tus hábitos',
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    color: theme.colorScheme.onSurface
-                                        .withOpacity(0.6)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  // Category filter
-                  SizedBox(
-                    height: 38,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: categories.length,
-                      itemBuilder: (context, i) {
-                        final cat = categories[i];
-                        final isSelected = selectedCat == cat;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: GestureDetector(
-                            onTap: () =>
-                                setStateInner(() => selectedCat = cat),
-                            child: AnimatedContainer(
-                              duration:
-                                  const Duration(milliseconds: 200),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? theme.colorScheme.primary
-                                    : (isDark
-                                        ? const Color(0xFF1A1A1A)
-                                        : Colors.white),
-                                borderRadius:
-                                    BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? theme.colorScheme.primary
-                                      : Colors.grey.withOpacity(0.2),
-                                ),
-                              ),
-                              child: Text(
-                                cat,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: isSelected
-                                      ? Colors.white
-                                      : theme.colorScheme.onSurface
-                                          .withOpacity(0.7),
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  // Tips list
-                  Expanded(
-                    child: ListView.builder(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16),
-                      itemCount: filtered.length,
-                      itemBuilder: (context, i) {
-                        // Find the original index for toggling
-                        final tipIndex = tips.indexOf(filtered[i]);
-                        return _buildTipCard(
-                            context, filtered[i], tipIndex, isDark);
-                      },
-                    ),
-                  ),
-                ],
-              );
-            },
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildTipCard(
-      BuildContext context, NutritionTip tip, int index, bool isDark) {
-    final theme = Theme.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 3))
-        ],
-        border: tip.isFavorite
-            ? Border.all(
-                color: Colors.amber.withOpacity(0.5), width: 1.5)
-            : null,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Emoji
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: tip.color.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Center(
-                child: Text(tip.emoji,
-                    style: const TextStyle(fontSize: 22)),
-              ),
-            ),
-            const SizedBox(width: 12),
-            // Content
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          tip.title,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13),
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () => ref
-                            .read(tipsProvider.notifier)
-                            .toggleFavorite(index),
-                        child: Icon(
-                          tip.isFavorite
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          color: tip.isFavorite
-                              ? Colors.red
-                              : Colors.grey,
-                          size: 20,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: tip.color.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      tip.category,
-                      style: TextStyle(
-                          fontSize: 10,
-                          color: tip.color,
-                          fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    tip.description,
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: theme.colorScheme.onSurface.withOpacity(0.7),
-                        height: 1.5),
-                  ),
-                  const SizedBox(height: 8),
-                  // Ask NutriBot button
-                  GestureDetector(
-                    onTap: () {
-                      _tabController.animateTo(0);
-                      Future.delayed(const Duration(milliseconds: 300), () {
-                        _sendMessage(
-                            'Explícame más sobre: "${tip.title}" y cómo aplicarlo a mi objetivo de ${ref.read(authProvider).user?.goal ?? "mi plan"}');
-                      });
-                    },
-                    child: Row(
-                      children: [
-                        Icon(Icons.chat_bubble_outline_rounded,
-                            size: 13,
-                            color: theme.colorScheme.primary),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Preguntar a NutriBot',
-                          style: TextStyle(
-                              fontSize: 11,
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );

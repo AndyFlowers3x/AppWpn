@@ -49,16 +49,16 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
 
   void _nextPage() {
     if (_currentPage == 0 && _selectedGoal.isEmpty) {
-      _showSnack('Por favor selecciona un objetivo');
+      _showSnack('Please select a goal');
       return;
     }
     if (_currentPage == 1 && !_formKey.currentState!.validate()) return;
     if (_currentPage == 2 && _selectedActivity.isEmpty) {
-      _showSnack('Por favor selecciona tu nivel de actividad');
+      _showSnack('Please select your activity level');
       return;
     }
     if (_currentPage == 3 && _selectedDiet.isEmpty) {
-      _showSnack('Por favor selecciona al menos una preferencia alimenticia');
+      _showSnack('Please select at least one dietary preference');
       return;
     }
 
@@ -112,7 +112,7 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
       await ref.read(authProvider.notifier).completeQuestionnaire(profile);
     } catch (e) {
       if (mounted) {
-        _showSnack('Error al guardar. Inténtalo de nuevo.');
+        _showSnack('Error saving data. Please try again.');
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -172,7 +172,7 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
                       onPressed: () => _pageController.previousPage(
                           duration: const Duration(milliseconds: 300),
                           curve: Curves.easeInOut),
-                      child: Text('Atrás',
+                      child: Text('Back',
                           style: theme.textTheme.bodyLarge
                               ?.copyWith(color: Colors.grey)),
                     ),
@@ -190,8 +190,8 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
                                   strokeWidth: 2, color: Colors.white))
                           : Text(
                               _currentPage == _totalPages - 1
-                                  ? 'Finalizar'
-                                  : 'Siguiente',
+                                  ? 'Finish'
+                                  : 'Next',
                               style: const TextStyle(
                                   fontSize: 16, fontWeight: FontWeight.bold),
                             ),
@@ -212,9 +212,9 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
   Widget _buildStep1Goal() {
     final theme = Theme.of(context);
     final goals = [
-      {'title': 'Perder peso', 'emoji': '🔥', 'value': 'Pérdida de peso'},
-      {'title': 'Ganar músculo', 'emoji': '💪', 'value': 'Aumento muscular'},
-      {'title': 'Mantener peso', 'emoji': '⚖️', 'value': 'Mantenimiento'},
+      {'title': 'Lose weight', 'emoji': '🔥', 'value': 'Weight Loss'},
+      {'title': 'Gain muscle', 'emoji': '💪', 'value': 'Muscle Gain'},
+      {'title': 'Maintain weight', 'emoji': '⚖️', 'value': 'Maintenance'},
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -223,10 +223,10 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 20),
-            Text('¿Cuál es tu objetivo principal?',
+            Text('What is your main goal?',
                 style: theme.textTheme.titleLarge),
             const SizedBox(height: 12),
-            Text('Esto nos ayudará a personalizar tu plan nutricional.',
+            Text('This will help us personalize your nutrition plan.',
                 style: theme.textTheme.bodyMedium),
             const SizedBox(height: 32),
             ...goals.map((g) => _buildSelectionCard(
@@ -255,29 +255,29 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 24),
-              Text('Datos Físicos (Sistema USA)', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+              Text('Physical Data (US System)', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
-              Text('Esto es vital para calcular tu IMC y metabolismo basal de forma precisa.',
+              Text('This is vital to calculate your BMI and basal metabolism accurately.',
                   style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey[600])),
               const SizedBox(height: 32),
               _buildInputField(
                   controller: _weightController,
-                  label: 'Peso (lb)',
-                  hint: 'Ej: 165',
+                  label: 'Weight (lb)',
+                  hint: 'Ex: 165',
                   icon: Icons.scale_rounded,
                   isDecimal: true),
               const SizedBox(height: 20),
               _buildInputField(
                   controller: _heightController,
-                  label: 'Altura (ft)',
-                  hint: 'Ej: 5.8',
+                  label: 'Height (ft)',
+                  hint: 'Ex: 5.8',
                   icon: Icons.height_rounded,
                   isDecimal: true),
               const SizedBox(height: 20),
               _buildInputField(
                   controller: _ageController,
-                  label: 'Edad',
-                  hint: 'Ej: 28',
+                  label: 'Age',
+                  hint: 'Ex: 28',
                   icon: Icons.cake_rounded,
                   isDecimal: false),
               const SizedBox(height: 40),
@@ -294,9 +294,9 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
   Widget _buildStep3Activity() {
     final theme = Theme.of(context);
     final activities = [
-      {'title': 'Bajo', 'desc': 'Poco o nada de ejercicio', 'emoji': '🛋️', 'value': 'Bajo'},
-      {'title': 'Medio', 'desc': 'Ejercicio moderado 3-5 días/sem', 'emoji': '🚶', 'value': 'Medio'},
-      {'title': 'Alto', 'desc': 'Ejercicio intenso 6-7 días/sem', 'emoji': '🏃', 'value': 'Alto'},
+      {'title': 'Low', 'desc': 'Little or no exercise', 'emoji': '🛋️', 'value': 'Low'},
+      {'title': 'Medium', 'desc': 'Moderate exercise 3-5 days/week', 'emoji': '🚶', 'value': 'Medium'},
+      {'title': 'High', 'desc': 'Intense exercise 6-7 days/week', 'emoji': '🏃', 'value': 'High'},
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -305,9 +305,9 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 20),
-            Text('Nivel de actividad', style: theme.textTheme.titleLarge),
+            Text('Activity Level', style: theme.textTheme.titleLarge),
             const SizedBox(height: 12),
-            Text('Selecciona tu nivel de actividad física diaria.',
+            Text('Select your daily physical activity level.',
                 style: theme.textTheme.bodyMedium),
             const SizedBox(height: 32),
             ...activities.map((a) => _buildSelectionCard(
@@ -329,12 +329,12 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
   Widget _buildStep4Diet() {
     final theme = Theme.of(context);
     final diets = [
-      {'title': 'Sin restricciones', 'emoji': '🍞', 'value': 'Sin restricciones'},
-      {'title': 'Vegetariano', 'emoji': '🥦', 'value': 'Vegetariano'},
-      {'title': 'Vegano', 'emoji': '🌱', 'value': 'Vegano'},
-      {'title': 'Alto en proteína', 'emoji': '🥩', 'value': 'Alto en proteína'},
-      {'title': 'Sin gluten', 'emoji': '🌾', 'value': 'Sin gluten'},
-      {'title': 'Keto / Bajo en carbohidratos', 'emoji': '🥑', 'value': 'Keto'},
+      {'title': 'No restrictions', 'emoji': '🍞', 'value': 'No restrictions'},
+      {'title': 'Vegetarian', 'emoji': '🥦', 'value': 'Vegetarian'},
+      {'title': 'Vegan', 'emoji': '🌱', 'value': 'Vegan'},
+      {'title': 'High Protein', 'emoji': '🥩', 'value': 'High Protein'},
+      {'title': 'Gluten Free', 'emoji': '🌾', 'value': 'Gluten Free'},
+      {'title': 'Keto / Low Carb', 'emoji': '🥑', 'value': 'Keto'},
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -343,9 +343,9 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 20),
-            Text('Preferencias Alimenticias', style: theme.textTheme.titleLarge),
+            Text('Dietary Preferences', style: theme.textTheme.titleLarge),
             const SizedBox(height: 12),
-            Text('Selecciona las que apliquen a ti.',
+            Text('Select all that apply to you.',
                 style: theme.textTheme.bodyMedium),
             const SizedBox(height: 32),
             Wrap(
@@ -381,11 +381,11 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
                   onSelected: (selected) {
                     setState(() {
                       if (selected) {
-                        // "Sin restricciones" es excluyente
-                        if (d['value'] == 'Sin restricciones') {
+                        // "No restrictions" is exclusive
+                        if (d['value'] == 'No restrictions') {
                           _selectedDiet.clear();
                         } else {
-                          _selectedDiet.remove('Sin restricciones');
+                          _selectedDiet.remove('No restrictions');
                         }
                         _selectedDiet.add(d['value']!);
                       } else {
@@ -489,9 +489,9 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
             borderSide: BorderSide(color: theme.colorScheme.primary, width: 2)),
       ),
       validator: (value) {
-        if (value == null || value.isEmpty) return 'Este campo es requerido';
+        if (value == null || value.isEmpty) return 'This field is required';
         final parsed = double.tryParse(value);
-        if (parsed == null || parsed <= 0) return 'Ingresa un número válido';
+        if (parsed == null || parsed <= 0) return 'Enter a valid number';
         return null;
       },
     );

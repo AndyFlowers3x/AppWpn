@@ -102,36 +102,46 @@ class FoodSearchNotifier extends StateNotifier<FoodSearchState> {
 
       if (prefs.contains('Vegano')) {
         // Excluir todo origen animal
-        if (cat == 'Proteínas' &&
+        if (cat == 'Proteins' &&
             (name.contains('pollo') ||
+                name.contains('chicken') ||
+                name.contains('beef') ||
                 name.contains('res') ||
                 name.contains('carne') ||
                 name.contains('atún') ||
-                name.contains('atun') ||
+                name.contains('tuna') ||
                 name.contains('salmón') ||
+                name.contains('salmon') ||
                 name.contains('tilapia') ||
                 name.contains('camarón') ||
+                name.contains('shrimp') ||
                 name.contains('huevo') ||
-                name.contains('clara') ||
-                name.contains('pavo'))) {
+                name.contains('egg') ||
+                name.contains('pavo') ||
+                name.contains('turkey'))) {
           return false;
         }
-        if (cat == 'Lácteos') return false;
+        if (cat == 'Dairy') return false;
         return true;
       }
 
       if (prefs.contains('Vegetariano')) {
         // Excluir carnes pero permitir lácteos, huevo
-        if (cat == 'Proteínas' &&
+        if (cat == 'Proteins' &&
             (name.contains('pollo') ||
+                name.contains('chicken') ||
+                name.contains('beef') ||
                 name.contains('res') ||
                 name.contains('carne') ||
                 name.contains('atún') ||
-                name.contains('atun') ||
+                name.contains('tuna') ||
                 name.contains('salmón') ||
+                name.contains('salmon') ||
                 name.contains('tilapia') ||
                 name.contains('camarón') ||
-                name.contains('pavo'))) {
+                name.contains('shrimp') ||
+                name.contains('pavo') ||
+                name.contains('turkey'))) {
           return false;
         }
         return true;
@@ -140,8 +150,8 @@ class FoodSearchNotifier extends StateNotifier<FoodSearchState> {
       if (prefs.contains('Keto')) {
         // Excluir alimentos altos en carbohidratos (>25g por 100g)
         // Permitir siempre carnes, lácteos, verduras
-        if (cat == 'Granos') return false;
-        if (food.carbs > 25 && cat != 'Verduras' && cat != 'Proteínas') return false;
+        if (cat == 'Grains') return false;
+        if (food.carbs > 25 && cat != 'Vegetables' && cat != 'Proteins') return false;
         return true;
       }
 
@@ -152,8 +162,9 @@ class FoodSearchNotifier extends StateNotifier<FoodSearchState> {
 
       if (prefs.contains('Sin gluten')) {
         // Excluir granos que tienen gluten
-        if (cat == 'Granos' &&
+        if (cat == 'Grains' &&
             (name.contains('pan') ||
+                name.contains('bread') ||
                 name.contains('pasta') ||
                 name.contains('cereal') ||
                 name.contains('tortilla'))) {
@@ -166,7 +177,6 @@ class FoodSearchNotifier extends StateNotifier<FoodSearchState> {
     }).toList();
   }
 
-  /// Normaliza las etiquetas de categoría de la UI al nombre en la base de datos
   String _normalizeCategory(String category) {
     switch (category) {
       case 'Todos':
@@ -177,18 +187,17 @@ class FoodSearchNotifier extends StateNotifier<FoodSearchState> {
       case 'Frutas':
       case 'Fruits':
       case 'Frutta':
-        return 'Frutas';
+        return 'Fruits';
       case 'Verduras':
       case 'Vegetables':
       case 'Légumes':
       case 'Verdure':
-        return 'Verduras';
+        return 'Vegetables';
       case 'Proteínas':
       case 'Proteins':
       case 'Protéines':
       case 'Proteine':
-        return 'Proteínas';
-      // 🔥 CORRECCIÓN CRÍTICA: UI usaba 'Carbohidratos' pero la DB tiene 'Granos'
+        return 'Proteins';
       case 'Carbohidratos':
       case 'Carbs':
       case 'Glucides':
@@ -197,12 +206,12 @@ class FoodSearchNotifier extends StateNotifier<FoodSearchState> {
       case 'Grains':
       case 'Céréales':
       case 'Cereali':
-        return 'Granos';
+        return 'Grains';
       case 'Lácteos':
       case 'Dairy':
       case 'Produits laitiers':
       case 'Latticini':
-        return 'Lácteos';
+        return 'Dairy';
       case 'Snacks':
       case 'Snack':
         return 'Snacks';
@@ -210,7 +219,7 @@ class FoodSearchNotifier extends StateNotifier<FoodSearchState> {
       case 'Drinks':
       case 'Boissons':
       case 'Bevande':
-        return 'Bebidas';
+        return 'Drinks';
       default:
         return category;
     }

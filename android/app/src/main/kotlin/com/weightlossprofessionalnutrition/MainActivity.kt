@@ -1,4 +1,4 @@
-package com.nutriapp.nutri_app
+package com.weightlossprofessionalnutrition
 
 import io.flutter.embedding.android.FlutterActivity
 

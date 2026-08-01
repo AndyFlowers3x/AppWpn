@@ -21,8 +21,10 @@ class _ShoppingCartScreenState extends ConsumerState<ShoppingCartScreen> with Si
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
+
+  List<int> _productQuantities = List.filled(5, 0);
 
   @override
   void dispose() {
@@ -49,21 +51,19 @@ class _ShoppingCartScreenState extends ConsumerState<ShoppingCartScreen> with Si
                 showDialog(
                   context: context,
                   builder: (ctx) => AlertDialog(
-                    title: Text(AppStrings.cart.title(lang) == 'Shopping List' ? 'Modify weekly list?' : '¿Deseas modificar la lista semanal?'),
-                    content: Text(AppStrings.cart.title(lang) == 'Shopping List' 
-                      ? 'The list is blocked until the end of the week. Are you sure you want to clear it?' 
-                      : 'La lista está bloqueada hasta finalizar la semana. ¿Estás seguro de que deseas limpiarla?'),
+                    title: const Text('Modify weekly list?'),
+                    content: const Text('The list is blocked until the end of the week. Are you sure you want to clear it?'),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(ctx),
-                        child: Text(AppStrings.cart.title(lang) == 'Shopping List' ? 'Cancel' : 'Cancelar'),
+                        child: const Text('Cancel'),
                       ),
                       TextButton(
                         onPressed: () {
                           ref.read(cartProvider.notifier).clearCart();
                           Navigator.pop(ctx);
                         },
-                        child: Text(AppStrings.cart.title(lang) == 'Shopping List' ? 'Modify' : 'Modificar', style: const TextStyle(color: Colors.redAccent)),
+                        child: const Text('Modify', style: TextStyle(color: Colors.redAccent)),
                       ),
                     ],
                   )
@@ -90,6 +90,7 @@ class _ShoppingCartScreenState extends ConsumerState<ShoppingCartScreen> with Si
                 ],
               ),
             ),
+            const Tab(text: 'Products', icon: Icon(Icons.inventory_2_outlined, size: 20)),
           ],
         ),
       ),
@@ -98,6 +99,7 @@ class _ShoppingCartScreenState extends ConsumerState<ShoppingCartScreen> with Si
         children: [
           _buildCatalogTab(lang),
           _buildCartTab(lang),
+          _buildProductsTab(),
         ],
       ),
     );
@@ -259,6 +261,54 @@ class _ShoppingCartScreenState extends ConsumerState<ShoppingCartScreen> with Si
         const SizedBox(height: 4),
         Text(value, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
       ],
+    );
+  }
+
+  Widget _buildProductsTab() {
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: 5,
+      itemBuilder: (context, index) {
+        return Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Product ${index + 1}',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.remove_circle_outline, color: Colors.redAccent),
+                      onPressed: () {
+                        if (_productQuantities[index] > 0) {
+                          setState(() => _productQuantities[index]--);
+                        }
+                      },
+                    ),
+                    Text(
+                      'Qty: ${_productQuantities[index]}',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.add_circle_outline, color: Colors.green),
+                      onPressed: () {
+                        setState(() => _productQuantities[index]++);
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -9,12 +9,13 @@ import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:nutri_app/core/constants/app_strings.dart';
-
-// Unit helpers (shared logic)
-double _kgToLb(double kg) => kg * 2.20462;
-double _lbToKg(double lb) => lb / 2.20462;
-double _cmToFt(double cm) => cm / 30.48;
-
+import 'package:nutri_app/core/utils/nutrition_logic.dart';
+import 'package:nutri_app/features/progress/presentation/providers/weekly_summary_provider.dart';
+import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 
 
 class SettingsScreen extends ConsumerWidget {
@@ -27,106 +28,113 @@ class SettingsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final lang = settings.language;
 
-    final useLb = settings.weightUnit == AppWeightUnit.lb;
-
-    // Compute display values
     final weightDisplay = user != null
-        ? (useLb ? '${_kgToLb(user.weight).toStringAsFixed(1)} lb' : '${user.weight.round()} kg')
+        ? '${user.weight.toStringAsFixed(1)} lb'
         : '--';
-    final heightDisplay = user != null
-        ? (useLb ? '${_cmToFt(user.height).toStringAsFixed(1)} ft' : '${user.height.round()} cm')
-        : '--';
+    final heightDisplay = user != null ? user.heightDisplay : '--';
 
-    final imc = user != null ? NutritionCalculator.getIMC(user) : 0.0;
-    final imcClass = NutritionCalculator.getIMCClassification(imc);
+    final imc = user != null ? NutritionLogic.getIMC(user) : 0.0;
+    final imcClass = NutritionLogic.getIMCClassification(imc, lang);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(AppStrings.settings.title(lang), style: TextStyle(color: theme.colorScheme.onSurface)),
+        title: Text(
+          AppStrings.settings.title(lang),
+          style: TextStyle(color: theme.colorScheme.onSurface),
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         children: [
-          // ==========================================
-          // PROFILE SECTION
-          // ==========================================
           _buildSectionHeader(context, AppStrings.profile.title(lang)),
           _buildSettingsCard(
             context,
             child: Column(
               children: [
                 ListTile(
-  contentPadding: const EdgeInsets.all(16),
-  leading: CircleAvatar(
-  radius: 30,
-  backgroundColor: theme.colorScheme.primary,
-  backgroundImage: user?.photoPath != null
-      ? (kIsWeb
-          ? NetworkImage(user!.photoPath!)
-          : FileImage(File(user!.photoPath!)) as ImageProvider)
-      : null,
-  child: user?.photoPath == null
-      ? Text(
-          user?.name.isNotEmpty == true
-              ? user!.name[0].toUpperCase()
-              : 'U',
-          style: const TextStyle(
-            fontSize: 24,
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        )
-      : null,
-),
-  title: Text(
-    user?.name ?? 'Usuario',
-    style: theme.textTheme.titleMedium?.copyWith(
-      color: theme.colorScheme.onSurface,
-    ),
-  ),
-  subtitle: Text(
-    user?.email ?? 'usuario@correo.com',
-    style: theme.textTheme.bodyMedium?.copyWith(
-      color: theme.colorScheme.onSurface.withOpacity(0.6),
-    ),
-  ),
-  trailing: IconButton(
-    icon: Icon(Icons.edit, color: theme.colorScheme.primary),
-    onPressed: () async {
-  if (user == null) return;
-
-  final picker = ImagePicker();
-  final image = await picker.pickImage(source: ImageSource.gallery);
-
-  if (image != null) {
-    print("RUTA: ${image.path}"); // 👈 AGREGA ESTO
-
-    final updated = user.copyWith(photoPath: image.path);
-    ref.read(authProvider.notifier).completeQuestionnaire(updated);
-  }
-},
-  ),
-),
+                  contentPadding: const EdgeInsets.all(16),
+                  leading: CircleAvatar(
+                    radius: 30,
+                    backgroundColor: theme.colorScheme.primary,
+                    backgroundImage: user?.photoPath != null
+                        ? (kIsWeb
+                              ? NetworkImage(user!.photoPath!)
+                              : (user!.photoPath!.startsWith('http')
+                                    ? NetworkImage(user!.photoPath!)
+                                    : FileImage(File(user!.photoPath!))
+                                          as ImageProvider))
+                        : null,
+                    child: user?.photoPath == null
+                        ? Text(
+                            user?.name.isNotEmpty == true
+                                ? user!.name[0].toUpperCase()
+                                : 'U',
+                            style: const TextStyle(
+                              fontSize: 24,
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          )
+                        : null,
+                  ),
+                  title: Text(
+                    user?.name ?? 'User',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  subtitle: Text(
+                    user?.email ?? 'user@email.com',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface.withOpacity(0.6),
+                    ),
+                  ),
+                  trailing: IconButton(
+                    icon: Icon(Icons.edit, color: theme.colorScheme.primary),
+                    onPressed: () => _showEditProfileDialog(context, ref, lang),
+                  ),
+                ),
                 if (user != null) ...[
                   const Divider(height: 1),
-                  // IMC Display
                   Container(
                     padding: const EdgeInsets.all(16),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        _buildProfileStat(context, AppStrings.profile.weight(lang), weightDisplay),
-                        Container(height: 32, width: 1, color: theme.colorScheme.onSurface.withOpacity(0.1)),
-                        _buildProfileStat(context, AppStrings.profile.height(lang), heightDisplay),
-                        Container(height: 32, width: 1, color: theme.colorScheme.onSurface.withOpacity(0.1)),
+                        _buildProfileStat(
+                          context,
+                          AppStrings.profile.weight(lang),
+                          weightDisplay,
+                        ),
+                        Container(
+                          height: 32,
+                          width: 1,
+                          color: theme.colorScheme.onSurface.withOpacity(0.1),
+                        ),
+                        _buildProfileStat(
+                          context,
+                          AppStrings.profile.height(lang),
+                          heightDisplay,
+                        ),
+                        Container(
+                          height: 32,
+                          width: 1,
+                          color: theme.colorScheme.onSurface.withOpacity(0.1),
+                        ),
                         Column(
                           children: [
-                            Text('IMC', style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurface.withOpacity(0.6),
-                            )),
+                            Text(
+                              'IMC',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurface.withOpacity(
+                                  0.6,
+                                ),
+                              ),
+                            ),
                             const SizedBox(height: 4),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: _getIMCColor(imc).withOpacity(0.1),
                                 borderRadius: BorderRadius.circular(12),
@@ -149,12 +157,7 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
-
           const SizedBox(height: 24),
-
-          // ==========================================
-          // GOALS SECTION
-          // ==========================================
           _buildSectionHeader(context, AppStrings.goals.title(lang)),
           _buildSettingsCard(
             context,
@@ -165,129 +168,114 @@ class SettingsScreen extends ConsumerWidget {
                   icon: Icons.flag_rounded,
                   title: AppStrings.goals.currentGoal(lang),
                   subtitle: user?.goal ?? AppStrings.general.notDefined(lang),
-                  onTap: () => _showGoalDialog(context, ref),
+                  onTap: () => _showGoalDialog(context, ref, lang),
                 ),
                 const Divider(height: 1, indent: 56),
                 _buildSettingsTile(
                   context,
                   icon: Icons.monitor_weight_outlined,
                   title: AppStrings.goals.updateWeight(lang),
-                  subtitle: useLb ? '${_kgToLb(user?.weight ?? 0).toStringAsFixed(1)} lb' : '${user?.weight.round() ?? 0} kg',
-                  onTap: () => _showWeightDialog(context, ref, useLb),
+                  subtitle: '${user?.weight.toStringAsFixed(1) ?? '0.0'} lb',
+                  onTap: () => _showWeightDialog(context, ref),
+                ),
+                const Divider(height: 1, indent: 56),
+                _buildSettingsTile(
+                  context,
+                  icon: Icons.height,
+                  title: AppStrings.settings.updateHeight(lang),
+                  subtitle: user?.heightDisplay ?? '--',
+                  onTap: () => _showHeightDialog(context, ref),
                 ),
               ],
             ),
           ),
-
           const SizedBox(height: 24),
-
-          // ==========================================
-          // PREFERENCES SECTION
-          // ==========================================
+          _buildSectionHeader(context, "Weekly Summary"),
+          _buildSettingsCard(
+            context,
+            child: _buildWeeklySummary(context, ref),
+          ),
+          const SizedBox(height: 24),
           _buildSectionHeader(context, AppStrings.settings.preferences(lang)),
           _buildSettingsCard(
             context,
             child: Column(
               children: [
-                // Language Selector
-                _buildSettingsTile(
-                  context,
-                  icon: Icons.language,
-                  title: AppStrings.settings.language(lang),
-                  subtitle: _getLanguageName(settings.language),
-                  onTap: () => _showLanguageDialog(context, ref, settings.language),
-                ),
-                const Divider(height: 1, indent: 56),
-                
-                // Theme Selector
+
                 _buildSettingsTile(
                   context,
                   icon: Icons.palette_outlined,
                   title: AppStrings.settings.appearance(lang),
-                  subtitle: _getThemeName(settings.themeMode),
-                  onTap: () => _showThemeDialog(context, ref, settings.themeMode),
+                  subtitle: _getThemeName(settings.themeMode, lang),
+                  onTap: () =>
+                      _showThemeDialog(context, ref, settings.themeMode),
                 ),
                 const Divider(height: 1, indent: 56),
-
-                // Units Selector
-                _buildSettingsTile(
-                  context,
-                  icon: Icons.straighten,
-                  title: AppStrings.settings.weightUnit(lang),
-                  subtitle: settings.weightUnit == AppWeightUnit.kg ? AppStrings.settings.kilograms(lang) : AppStrings.settings.pounds(lang),
-                  onTap: () => _showUnitDialog(context, ref, settings.weightUnit),
-                ),
-                const Divider(height: 1, indent: 56),
-
-                // Notifications Toggle
                 SwitchListTile(
-                   secondary: Icon(Icons.notifications_none, color: theme.colorScheme.primary),
-                   title: Text(AppStrings.settings.notifications(lang), style: theme.textTheme.bodyLarge?.copyWith(
-                     color: theme.colorScheme.onSurface,
-                   )),
-                   subtitle: Text(AppStrings.settings.alerts(lang), style: TextStyle(
-                     color: theme.colorScheme.onSurface.withOpacity(0.6),
-                   )),
-                   value: settings.notificationsEnabled,
-                   onChanged: (value) => ref.read(settingsProvider.notifier).setNotificationsEnabled(value),
-                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  secondary: Icon(
+                    Icons.notifications_none,
+                    color: theme.colorScheme.primary,
+                  ),
+                  title: Text(
+                    AppStrings.settings.notifications(lang),
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                  subtitle: Text(
+                    AppStrings.settings.alerts(lang),
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurface.withOpacity(0.6),
+                    ),
+                  ),
+                  value: settings.notificationsEnabled,
+                  onChanged: (value) => ref
+                      .read(settingsProvider.notifier)
+                      .setNotificationsEnabled(value),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 24),
-
-          // ==========================================
-          // PREMIUM SECTION
-          // ==========================================
-          _buildSectionHeader(context, 'PREMIUM'),
-          _buildSettingsCard(
-            context,
-            child: ListTile(
-              leading: const Icon(Icons.workspace_premium_rounded, color: Colors.amber),
-              title: Text(AppStrings.settings.premium(lang), style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: theme.colorScheme.onSurface,
-              )),
-              subtitle: Text(AppStrings.settings.unlock(lang), style: TextStyle(
-                color: theme.colorScheme.onSurface.withOpacity(0.5),
-                fontSize: 12,
-              )),
-              trailing: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [Color(0xFF1B5E20), Color(0xFF4CAF50)]),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Text('PRO', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
-              ),
-              onTap: () => context.push('/premium'),
-            ),
-          ),
-
-          const SizedBox(height: 24),
-
-          // ==========================================
-          // LOGOUT
-          // ==========================================
           _buildSettingsCard(
             context,
             child: Column(
               children: [
-                ListTile(
-                  leading: const Icon(Icons.logout, color: Colors.blueAccent),
-                  title: Text(AppStrings.settings.logout(lang), style: const TextStyle(color: Colors.blueAccent, fontWeight: FontWeight.w600)),
-                  onTap: () => _showLogoutDialog(context, ref),
-                ),
-                const Divider(height: 1, indent: 56),
-                ListTile(
-                  leading: const Icon(Icons.delete_forever, color: Colors.redAccent),
-                  title: const Text('Eliminar Cuenta', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600)),
-                  onTap: () => _showDeleteAccountDialog(context, ref),
-                ),
-              ],
-            ),
-          ),
+                 ListTile(
+                   leading: const Icon(Icons.logout, color: Colors.blueAccent),
+                   title: Text(
+                     AppStrings.settings.logout(lang),
+                     style: const TextStyle(
+                       color: Colors.blueAccent,
+                       fontWeight: FontWeight.w600,
+                     ),
+                   ),
+                   onTap: () => _showLogoutDialog(context, ref, lang),
+                 ),
+
+                 const Divider(height: 1, indent: 56),
+                 ListTile(
+                   leading: Icon(Icons.language, color: theme.colorScheme.primary),
+                   title: const Text(
+                     'Visitar Sitio Web',
+                     style: TextStyle(fontWeight: FontWeight.w600),
+                   ),
+                   subtitle: const Text('weightlossprofessionalnutrition.com'),
+                   trailing: const Icon(Icons.open_in_new, size: 18),
+                   onTap: () async {
+                     final url = Uri.parse('https://weightlossprofessionalnutrition.com/');
+                     try {
+                       await launchUrl(url, mode: LaunchMode.externalApplication);
+                     } catch (e) {
+                       debugPrint('Could not launch \$url: \$e');
+                     }
+                   },
+                 ),
+               ],
+             ),
+           ),
 
           const SizedBox(height: 40),
           Center(
@@ -297,12 +285,11 @@ class SettingsScreen extends ConsumerWidget {
                   'Weightloss Professional Nutrition',
                   style: theme.textTheme.bodyLarge?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Versión 2.0.0 • 2026',
+                  'Version 2.0.0 • 2026',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurface.withOpacity(0.5),
                   ),
@@ -323,18 +310,113 @@ class SettingsScreen extends ConsumerWidget {
     return Colors.red;
   }
 
+  Widget _buildWeeklySummary(BuildContext context, WidgetRef ref) {
+    final weeklyData = ref.watch(weeklySummaryProvider.notifier).getLast7Days();
+    final theme = Theme.of(context);
+    
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: Column(
+        children: [
+          ...weeklyData.entries.map((entry) {
+            final dateStr = entry.key; // format: yyyy-mm-dd
+            DateTime date = DateTime.now();
+            try {
+               date = DateTime.parse(dateStr);
+            } catch (_) {}
+            
+            final dayName = DateFormat('EEEE').format(date); // e.g. "Monday"
+            final percentage = (entry.value * 100).round();
+            
+            Color color = theme.colorScheme.primary;
+            if (percentage >= 100) color = Colors.green;
+            else if (percentage < 50) color = Colors.orange;
+            
+            return ListTile(
+              leading: Icon(Icons.calendar_today, color: color, size: 20),
+              title: Text(dayName, style: const TextStyle(fontWeight: FontWeight.w500)),
+              trailing: Text(
+                '$percentage%', 
+                style: TextStyle(
+                  fontWeight: FontWeight.bold, 
+                  color: color,
+                  fontSize: 16
+                )
+              ),
+            );
+          }).toList(),
+          const Divider(),
+          ListTile(
+            leading: Icon(Icons.picture_as_pdf, color: theme.colorScheme.primary),
+            title: const Text('Descargar Reporte Semanal (PDF)'),
+            onTap: () => _generateAndDownloadPDF(context, ref, weeklyData),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _generateAndDownloadPDF(BuildContext context, WidgetRef ref, Map<String, double> weeklyData) async {
+    final pdf = pw.Document();
+    final user = ref.read(authProvider).user;
+    
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        build: (pw.Context ctx) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Header(level: 0, text: 'Weekly Nutrition Report'),
+              pw.Text('User: ${user?.name ?? "Unknown"} (${user?.email ?? ""})'),
+              pw.SizedBox(height: 20),
+              pw.Text('Daily Completion:', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 16)),
+              pw.SizedBox(height: 10),
+              pw.TableHelper.fromTextArray(
+                context: ctx,
+                data: <List<String>>[
+                  <String>['Date', 'Completion %', 'Notes'],
+                  ...weeklyData.entries.map((e) {
+                    final p = (e.value * 100).round();
+                    String note = p >= 100 ? 'Excellent, met goal!' : 'Missed goal. Tip: Increase protein/hydration.';
+                    return [e.key, '$p%', note];
+                  })
+                ],
+              ),
+              pw.SizedBox(height: 20),
+              pw.Text('Recommendations:', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 14)),
+              pw.Bullet(text: 'Try to consistently reach 100% to maintain streaks.'),
+              pw.Bullet(text: 'Ensure all macros are logged correctly including hydration.'),
+              pw.Bullet(text: 'For missing days, plan meals in advance using the Plan feature.'),
+            ],
+          );
+        },
+      ),
+    );
+
+    await Printing.layoutPdf(
+      onLayout: (PdfPageFormat format) async => pdf.save(),
+      name: 'Weekly_Report.pdf',
+    );
+  }
+
   Widget _buildProfileStat(BuildContext context, String label, String value) {
     final theme = Theme.of(context);
     return Column(
       children: [
-        Text(label, style: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurface.withOpacity(0.6),
-        )),
+        Text(
+          label,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurface.withOpacity(0.6),
+          ),
+        ),
         const SizedBox(height: 4),
-        Text(value, style: theme.textTheme.bodyLarge?.copyWith(
-          fontWeight: FontWeight.bold,
-          color: theme.colorScheme.onSurface,
-        )),
+        Text(
+          value,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
       ],
     );
   }
@@ -357,14 +439,12 @@ class SettingsScreen extends ConsumerWidget {
 
   Widget _buildSettingsCard(BuildContext context, {required Widget child}) {
     return Card(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: child,
-      ),
+      child: ClipRRect(borderRadius: BorderRadius.circular(16), child: child),
     );
   }
 
-  Widget _buildSettingsTile(BuildContext context, {
+  Widget _buildSettingsTile(
+    BuildContext context, {
     required IconData icon,
     required String title,
     required String subtitle,
@@ -373,43 +453,51 @@ class SettingsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     return ListTile(
       leading: Icon(icon, color: theme.colorScheme.primary),
-      title: Text(title, style: TextStyle(
-        fontWeight: FontWeight.w500,
-        color: theme.colorScheme.onSurface,
-      )),
-      subtitle: Text(subtitle, style: TextStyle(
-        color: theme.colorScheme.onSurface.withOpacity(0.6),
-      )),
-      trailing: Icon(Icons.chevron_right, size: 20, color: theme.colorScheme.onSurface.withOpacity(0.3)),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
+      subtitle: Text(
+        subtitle,
+        style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+      ),
+      trailing: Icon(
+        Icons.chevron_right,
+        size: 20,
+        color: theme.colorScheme.onSurface.withOpacity(0.3),
+      ),
       onTap: onTap,
     );
   }
 
   String _getLanguageName(AppLanguage lang) {
     switch (lang) {
-      case AppLanguage.es: return 'Español';
-      case AppLanguage.en: return 'Inglés';
-      case AppLanguage.fr: return 'Francés';
-      case AppLanguage.it: return 'Italiano';
+      case AppLanguage.es:
+        return 'Español';
+      case AppLanguage.en:
+        return 'English';
+      case AppLanguage.fr:
+        return 'Français';
+      case AppLanguage.it:
+        return 'Italiano';
     }
   }
 
-  String _getThemeName(ThemeMode mode) {
+  String _getThemeName(ThemeMode mode, AppLanguage lang) {
     switch (mode) {
-      case ThemeMode.system: return 'Sistema';
-      case ThemeMode.light: return 'Claro';
-      case ThemeMode.dark: return 'Oscuro';
+      case ThemeMode.system:
+        return AppStrings.settings.themeSystem(lang);
+      case ThemeMode.light:
+        return AppStrings.settings.themeLight(lang);
+      case ThemeMode.dark:
+        return AppStrings.settings.themeDark(lang);
     }
   }
 
-  // ==========================================
-  // DIALOGS
-  // ==========================================
-
-  void _showEditProfileDialog(BuildContext context, WidgetRef ref) {
+  void _showEditProfileDialog(
+    BuildContext context,
+    WidgetRef ref,
+    AppLanguage lang,
+  ) {
     final user = ref.read(authProvider).user;
     if (user == null) return;
-    
     final nameController = TextEditingController(text: user.name);
     final theme = Theme.of(context);
 
@@ -417,17 +505,44 @@ class SettingsScreen extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Editar Perfil', style: TextStyle(color: theme.colorScheme.onSurface)),
+        title: Text(AppStrings.settings.editProfile(lang)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            ListTile(
+              leading: CircleAvatar(
+                backgroundImage: user.photoPath != null
+                    ? (user.photoPath!.startsWith('http') || kIsWeb
+                          ? NetworkImage(user.photoPath!)
+                          : FileImage(File(user.photoPath!)) as ImageProvider)
+                    : null,
+              ),
+              title: Text('Change photo'),
+              onTap: () async {
+                final picker = ImagePicker();
+                final image = await picker.pickImage(
+                  source: ImageSource.gallery,
+                );
+                if (image != null) {
+                  final updated = user.copyWith(photoPath: image.path);
+                  ref
+                      .read(authProvider.notifier)
+                      .completeQuestionnaire(updated);
+                }
+                Navigator.pop(ctx);
+              },
+            ),
+            const SizedBox(height: 16),
             TextField(
               controller: nameController,
               decoration: InputDecoration(
-                labelText: 'Nombre',
+                labelText: 'Name',
                 filled: true,
                 fillColor: theme.colorScheme.surface,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
           ],
@@ -435,7 +550,7 @@ class SettingsScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
+            child: Text(AppStrings.settings.cancel(lang)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -443,23 +558,21 @@ class SettingsScreen extends ConsumerWidget {
               ref.read(authProvider.notifier).completeQuestionnaire(updated);
               Navigator.pop(ctx);
             },
-            child: const Text('Guardar'),
+            child: Text(AppStrings.settings.save(lang)),
           ),
         ],
       ),
     );
   }
 
-  void _showGoalDialog(BuildContext context, WidgetRef ref) {
+  void _showGoalDialog(BuildContext context, WidgetRef ref, AppLanguage lang) {
     final user = ref.read(authProvider).user;
     if (user == null) return;
-
-    final goals = ['Perder peso', 'Mantener peso', 'Ganar músculo'];
-
+    final goals = ['Weight Loss', 'Maintenance', 'Muscle Gain'];
     showDialog(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Seleccionar Objetivo'),
+        title: Text(AppStrings.settings.selectGoal(lang)),
         children: goals.map((goal) {
           return RadioListTile<String>(
             title: Text(goal),
@@ -478,111 +591,194 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  void _showWeightDialog(BuildContext context, WidgetRef ref, [bool useLb = false]) {
+  void _showWeightDialog(BuildContext context, WidgetRef ref) {
     final user = ref.read(authProvider).user;
     if (user == null) return;
-
-    final displayWeight = useLb ? _kgToLb(user.weight).toStringAsFixed(1) : user.weight.toString();
-    final weightController = TextEditingController(text: displayWeight);
-    final unitLabel = useLb ? 'lb' : 'kg';
-
+    final lang = ref.read(settingsProvider).language;
+    final weightController = TextEditingController(
+      text: user.weight.toStringAsFixed(1),
+    );
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Actualizar Peso'),
+        title: Text(AppStrings.goals.updateWeight(lang)),
         content: TextField(
           controller: weightController,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
-            labelText: 'Peso ($unitLabel)',
-            suffixText: unitLabel,
-            filled: true,
-            fillColor: Theme.of(context).colorScheme.surface,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+            labelText: '${AppStrings.profile.weight(lang)} (lb)',
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
+            child: Text(AppStrings.settings.cancel(lang)),
           ),
           ElevatedButton(
             onPressed: () {
-              final inputVal = double.tryParse(weightController.text);
-              if (inputVal != null && inputVal > 0) {
-                // Always store internally as kg
-                final kgValue = useLb ? _lbToKg(inputVal) : inputVal;
-                final updated = user.copyWith(weight: kgValue);
-                ref.read(authProvider.notifier).completeQuestionnaire(updated);
+              final val = double.tryParse(weightController.text);
+              if (val != null) {
+                ref
+                    .read(authProvider.notifier)
+                    .completeQuestionnaire(user.copyWith(weight: val));
               }
               Navigator.pop(ctx);
             },
-            child: const Text('Guardar'),
+            child: Text(AppStrings.settings.save(lang)),
           ),
         ],
       ),
     );
   }
 
-  void _showLogoutDialog(BuildContext context, WidgetRef ref) {
+  void _showHeightDialog(BuildContext context, WidgetRef ref) {
+    final user = ref.read(authProvider).user;
+    if (user == null) return;
+    final lang = ref.read(settingsProvider).language;
+    final ftController = TextEditingController(text: user.heightFt.toString());
+    final inController = TextEditingController(text: user.heightIn.toString());
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(AppStrings.settings.updateHeight(lang)),
+        content: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: ftController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: AppStrings.settings.feet(lang),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: inController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: AppStrings.settings.inches(lang),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(AppStrings.settings.cancel(lang)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final ft = int.tryParse(ftController.text) ?? 0;
+              final inc = int.tryParse(inController.text) ?? 0;
+              final totalInches = (ft * 12 + inc).toDouble();
+              ref
+                  .read(authProvider.notifier)
+                  .completeQuestionnaire(user.copyWith(height: totalInches));
+              Navigator.pop(ctx);
+            },
+            child: Text(AppStrings.settings.save(lang)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showLogoutDialog(
+    BuildContext context,
+    WidgetRef ref,
+    AppLanguage lang,
+  ) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Cerrar Sesión'),
-        content: const Text('¿Estás seguro de que deseas salir de tu cuenta?'),
+        title: Text(AppStrings.settings.logout(lang)),
+        content: Text('Are you sure you want to log out?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
+            child: Text(AppStrings.settings.cancel(lang)),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(context);
               ref.read(authProvider.notifier).signOut();
             },
-            child: const Text('Cerrar Sesión', style: TextStyle(color: Colors.redAccent)),
+            child: Text(
+              AppStrings.settings.logout(lang),
+              style: const TextStyle(color: Colors.redAccent),
+            ),
           ),
         ],
       ),
     );
   }
 
-  void _showDeleteAccountDialog(BuildContext context, WidgetRef ref) {
+  void _showDeleteAccountDialog(
+    BuildContext context,
+    WidgetRef ref,
+    AppLanguage lang,
+  ) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Eliminar Cuenta'),
-        content: const Text('¿Estás seguro de que deseas eliminar tu cuenta permanentemente? Todos tus datos se perderán y no podrán ser recuperados.'),
+        title: Text(AppStrings.settings.deleteAccount(lang)),
+        content: Text(AppStrings.settings.deleteAccountConfirm(lang)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
+            child: Text(AppStrings.settings.cancel(lang)),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(context);
-              ref.read(authProvider.notifier).deleteAccount();
+              try {
+                await ref.read(authProvider.notifier).deleteAccount();
+                if (context.mounted) {
+                   ScaffoldMessenger.of(context).showSnackBar(
+                     const SnackBar(content: Text('Cuenta eliminada correctamente / Account deleted successfully')),
+                   );
+                }
+              } catch (e) {
+                if (context.mounted) {
+                   ScaffoldMessenger.of(context).showSnackBar(
+                     SnackBar(content: Text('Error: $e')),
+                   );
+                }
+              }
             },
-            child: const Text('Eliminar', style: TextStyle(color: Colors.redAccent)),
+            child: Text(
+              AppStrings.settings.delete(lang),
+              style: const TextStyle(color: Colors.redAccent),
+            ),
           ),
         ],
       ),
     );
   }
 
-  void _showLanguageDialog(BuildContext context, WidgetRef ref, AppLanguage current) {
+
+
+  void _showLanguageDialog(
+    BuildContext context,
+    WidgetRef ref,
+    AppLanguage current,
+  ) {
     showDialog(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('Seleccionar Idioma'),
+        title: Text(AppStrings.settings.selectLanguage(current)),
         children: AppLanguage.values.map((lang) {
           return RadioListTile<AppLanguage>(
             title: Text(_getLanguageName(lang)),
             value: lang,
             groupValue: current,
             onChanged: (value) {
-              if (value != null) ref.read(settingsProvider.notifier).setLanguage(value);
+              if (value != null)
+                ref.read(settingsProvider.notifier).setLanguage(value);
               Navigator.pop(context);
             },
           );
@@ -591,38 +787,24 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  void _showThemeDialog(BuildContext context, WidgetRef ref, ThemeMode current) {
+  void _showThemeDialog(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeMode current,
+  ) {
+    final lang = ref.read(settingsProvider).language;
     showDialog(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('Apariencia'),
+        title: Text(AppStrings.settings.appearance(lang)),
         children: ThemeMode.values.map((mode) {
           return RadioListTile<ThemeMode>(
-            title: Text(_getThemeName(mode)),
+            title: Text(_getThemeName(mode, lang)),
             value: mode,
             groupValue: current,
             onChanged: (value) {
-              if (value != null) ref.read(settingsProvider.notifier).setThemeMode(value);
-              Navigator.pop(context);
-            },
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  void _showUnitDialog(BuildContext context, WidgetRef ref, AppWeightUnit current) {
-    showDialog(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('Unidades de Peso'),
-        children: AppWeightUnit.values.map((unit) {
-          return RadioListTile<AppWeightUnit>(
-            title: Text(unit == AppWeightUnit.kg ? 'Kilogramos (kg)' : 'Libras (lb)'),
-            value: unit,
-            groupValue: current,
-            onChanged: (value) {
-              if (value != null) ref.read(settingsProvider.notifier).setWeightUnit(value);
+              if (value != null)
+                ref.read(settingsProvider.notifier).setThemeMode(value);
               Navigator.pop(context);
             },
           );

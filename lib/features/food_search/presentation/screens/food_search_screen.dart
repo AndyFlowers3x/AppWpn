@@ -59,16 +59,16 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
           'Snacks': 'Snack',
           'Bebidas': 'Bevande',
         };
-      default: // es
+      default: // en
         return {
-          'Todos': 'Todos',
-          'Frutas': 'Frutas',
-          'Verduras': 'Verduras',
-          'Proteínas': 'Proteínas',
-          'Carbohidratos': 'Carbohidratos',
-          'Lácteos': 'Lácteos',
+          'Todos': 'All',
+          'Frutas': 'Fruits',
+          'Verduras': 'Vegetables',
+          'Proteínas': 'Proteins',
+          'Carbohidratos': 'Carbs',
+          'Lácteos': 'Dairy',
           'Snacks': 'Snacks',
-          'Bebidas': 'Bebidas',
+          'Bebidas': 'Drinks',
         };
     }
   }
@@ -84,6 +84,10 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
         title: Text(_getTitle(lang), style: theme.textTheme.titleLarge),
         centerTitle: true,
       ),
@@ -289,19 +293,19 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
   // =========================================================
   String _getTitle(AppLanguage lang) {
     switch (lang) {
-      case AppLanguage.en: return 'Search Foods';
+      case AppLanguage.en: return 'Search foods';
       case AppLanguage.fr: return 'Rechercher des Aliments';
       case AppLanguage.it: return 'Cerca Alimenti';
-      default: return 'Buscar Alimentos';
+      default: return 'Search foods';
     }
   }
 
   String _getSearchHint(AppLanguage lang) {
     switch (lang) {
-      case AppLanguage.en: return 'E.g. Apple, Chicken, Rice...';
+      case AppLanguage.en: return 'E.g. Apple, chicken, and rice...';
       case AppLanguage.fr: return 'Ex. Pomme, Poulet, Riz...';
       case AppLanguage.it: return 'Es. Mela, Pollo, Riso...';
-      default: return 'Ej. Manzana, Pollo, Arroz...';
+      default: return 'E.g. Apple, chicken, and rice...';
     }
   }
 
@@ -310,7 +314,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
       case AppLanguage.en: return 'No results found';
       case AppLanguage.fr: return 'Aucun résultat trouvé';
       case AppLanguage.it: return 'Nessun risultato trovato';
-      default: return 'No se encontraron resultados';
+      default: return 'No results found';
     }
   }
 
@@ -319,7 +323,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
       case AppLanguage.en: return 'added';
       case AppLanguage.fr: return 'ajouté';
       case AppLanguage.it: return 'aggiunto';
-      default: return 'agregado';
+      default: return 'added';
     }
   }
 

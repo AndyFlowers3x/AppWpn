@@ -1,25 +1,41 @@
 import 'dart:convert';
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/models/meal_plan_models.dart';
+import '../../domain/engine/recipe_engine.dart';
 import 'cart_provider.dart';
 import 'daily_nutrition_provider.dart';
 
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../progress/presentation/providers/weekly_summary_provider.dart';
+
 class MealPlanNotifier extends StateNotifier<WeeklyMealPlanModel?> {
   final Ref ref;
+  final String? _userId;
 
-  MealPlanNotifier(this.ref) : super(null) {
-    _loadPlan();
+  String get _planKey => 'saved_weekly_plan_$_userId';
+
+  MealPlanNotifier(this.ref, this._userId) : super(null) {
+    if (_userId != null) {
+      _loadPlan();
+    }
   }
-
-  static const _planKey = 'saved_weekly_plan';
 
   Future<void> _loadPlan() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final jsonString = prefs.getString(_planKey);
       if (jsonString != null) {
-        state = WeeklyMealPlanModel.fromJson(jsonDecode(jsonString));
+        final plan = WeeklyMealPlanModel.fromJson(jsonDecode(jsonString));
+        if (plan.dailyPlans.length != 7) {
+            state = null;
+            await prefs.remove(_planKey);
+        } else {
+            state = plan;
+        }
+      } else {
+        state = null;
       }
     } catch (e) {
       // Ignorar fallback si falla el local storage
@@ -32,132 +48,91 @@ class MealPlanNotifier extends StateNotifier<WeeklyMealPlanModel?> {
       await prefs.setString(_planKey, jsonEncode(plan.toJson()));
     } catch (e) {}
   }
-  // Generate weekly plan purely based on cart
-  void generateWeeklyPlanAutomatically() {
+  // Generate weekly plan using the internal RecipeEngine
+  void generateWeeklyPlanAutomatically({
+    double targetCalories = 2000,
+    int mealsPerDay = 3,
+    int durationDays = 7,
+  }) {
     final cartItems = ref.read(cartProvider);
-    if (cartItems.isEmpty) return; // Validación: no generar sin carrito
+    if (cartItems.isEmpty) return;
 
-    final nutritionGoal = ref.read(dailyNutritionTargetsProvider);
-    
-    // Convertir cartItems a una lista que podamos utilizar
-    List<CartItemModel> availableCart = List.from(cartItems);
+    final user = ref.read(authProvider).user;
+    final userGoal = user?.goal ?? 'maintenance';
 
-    List<DailyMealPlanModel> weeklyPlans = [];
+    final engine = RecipeEngine(cartItems: cartItems, userGoal: userGoal);
 
-    for (int day = 0; day < 7; day++) {
-        List<CartItemModel> breakfastItems = [];
-        List<CartItemModel> lunchItems = [];
-        List<CartItemModel> dinnerItems = [];
-        
-        // Simulación de combinación inteligente y porciones (100-200g)
-        for (var i = 0; i < availableCart.length; i++) {
-            var item = availableCart[i];
-            
-            // Distribuimos para dar variedad entre días según el ID
-            if ((i + day) % 2 == 0 && item.food.category == 'Proteínas') {
-                lunchItems.add(CartItemModel(id: '${item.id}_lunch_$day', food: item.food, quantity: 150));
-            } else if ((i + day) % 2 != 0 && item.food.category == 'Proteínas') {
-                dinnerItems.add(CartItemModel(id: '${item.id}_dinner_$day', food: item.food, quantity: 150));
-            } else if (item.food.category == 'Carbohidratos') {
-                if (day % 2 == 0) {
-                    breakfastItems.add(CartItemModel(id: '${item.id}_bfast_$day', food: item.food, quantity: 50));
-                } else {
-                    lunchItems.add(CartItemModel(id: '${item.id}_lunch_c_$day', food: item.food, quantity: 100));
-                }
-            } else if (item.food.category == 'Vegetales') {
-                dinnerItems.add(CartItemModel(id: '${item.id}_dinner_v_$day', food: item.food, quantity: 100));
-            } else if (item.food.category == 'Frutas' || item.food.category == 'Lácteos') {
-                breakfastItems.add(CartItemModel(id: '${item.id}_bfast_f_$day', food: item.food, quantity: 100));
-            } else {
-                // Fats / others
-                lunchItems.add(CartItemModel(id: '${item.id}_lunch_o_$day', food: item.food, quantity: 20));
-            }
-        }
-        
-        // Si las comidas quedan vacías aseguramos que tengan algo mock para evitar plan vacío visible
-        if (breakfastItems.isEmpty && availableCart.isNotEmpty) {
-           breakfastItems.add(CartItemModel(id: 'dummy_b_$day', food: availableCart.first.food, quantity: 50));
-        }
-        if (lunchItems.isEmpty && availableCart.isNotEmpty) {
-           lunchItems.add(CartItemModel(id: 'dummy_l_$day', food: availableCart.last.food, quantity: 100));
-        }
-
-        final dailyPlan = DailyMealPlanModel(
-            id: 'day_${day+1}',
-            date: DateTime.now().add(Duration(days: day)),
-            meals: [
-                MealModel(id: 'm1_$day', name: 'Desayuno', items: breakfastItems),
-                MealModel(id: 'm2_$day', name: 'Almuerzo', items: lunchItems),
-                MealModel(id: 'm3_$day', name: 'Cena', items: dinnerItems),
-            ],
-            targetCalories: nutritionGoal.targetCalories,
-            targetProtein: nutritionGoal.targetProtein,
-        );
-
-        weeklyPlans.add(dailyPlan);
-    }
-
-    final newPlan = WeeklyMealPlanModel(
-        id: 'week_plan_${DateTime.now().millisecondsSinceEpoch}',
-        startDate: DateTime.now(),
-        endDate: DateTime.now().add(const Duration(days: 6)),
-        dailyPlans: weeklyPlans,
+    final newPlan = engine.generateWeeklyPlan(
+      targetCalories: targetCalories,
+      targetProtein: targetCalories * 0.25 / 4, // Simple macro estimation
+      durationDays: durationDays,
+      mealsPerDay: mealsPerDay,
     );
+
     state = newPlan;
     _savePlan(newPlan);
   }
 
   // Generación Manual
-  void createManualPlanIfNull() {
-      if (state != null) return;
-      
-      final nutritionGoal = ref.read(dailyNutritionTargetsProvider);
-      
+  void createManualPlanIfNull({
+    double targetCalories = 2000,
+    int mealsPerDay = 3,
+    int durationDays = 7,
+  }) {
       List<DailyMealPlanModel> weeklyPlans = [];
-      for (int day = 0; day < 7; day++) {
+      final now = DateTime.now();
+      
+      for (int day = 0; day < durationDays; day++) {
+        List<MealModel> meals = [];
+        for (int m = 0; m < mealsPerDay; m++) {
+          String mealName = 'Meal ${m + 1}';
+          if (mealsPerDay == 3) {
+            mealName = ['Breakfast', 'Lunch', 'Dinner'][m];
+          } else if (mealsPerDay == 4) {
+            mealName = ['Breakfast', 'Lunch', 'Dinner', 'Snack'][m];
+          } else if (mealsPerDay == 5) {
+            mealName = ['Breakfast', 'Lunch', 'Dinner', 'Snack 1', 'Snack 2'][m];
+          }
+          
+          meals.add(MealModel(
+            id: 'm_${day}_$m',
+            name: mealName,
+            items: const [],
+          ));
+        }
+
         weeklyPlans.add(
             DailyMealPlanModel(
                 id: 'day_${day+1}',
-                date: DateTime.now().add(Duration(days: day)),
-                meals: [
-                    MealModel(id: 'm1_$day', name: 'Desayuno', items: const []),
-                    MealModel(id: 'm2_$day', name: 'Almuerzo', items: const []),
-                    MealModel(id: 'm3_$day', name: 'Cena', items: const []),
-                ],
-                targetCalories: nutritionGoal.targetCalories,
-                targetProtein: nutritionGoal.targetProtein,
+                date: now.add(Duration(days: day)),
+                meals: meals,
+                targetCalories: targetCalories,
+                targetProtein: targetCalories * 0.25 / 4,
             )
         );
       }
 
       final newPlan = WeeklyMealPlanModel(
-        id: 'week_plan_${DateTime.now().millisecondsSinceEpoch}',
-        startDate: DateTime.now(),
-        endDate: DateTime.now().add(const Duration(days: 6)),
+        id: 'week_plan_${now.millisecondsSinceEpoch}',
+        startDate: now,
+        endDate: now.add(Duration(days: durationDays - 1)),
         dailyPlans: weeklyPlans,
       );
       state = newPlan;
       _savePlan(newPlan);
   }
 
-  void addFoodToMeal(int dayIndex, int mealIndex, FoodItemModel food, double quantity) {
+  void updateMeal(int dayIndex, int mealIndex, String mealName, List<CartItemModel> newItems) {
       if (state == null) return;
-      if (ref.read(completedDaysProvider).contains(dayIndex)) return; // Bloquear agregar en días listos
 
       final currentWeek = state!;
       final currentDay = currentWeek.dailyPlans[dayIndex];
       final currentMeal = currentDay.meals[mealIndex];
 
-      final newItem = CartItemModel(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        food: food,
-        quantity: quantity,
-      );
-
       final newMeal = MealModel(
           id: currentMeal.id,
-          name: currentMeal.name,
-          items: [...currentMeal.items, newItem]
+          name: mealName,
+          items: newItems,
       );
 
       final newMeals = List<MealModel>.from(currentDay.meals);
@@ -184,44 +159,40 @@ class MealPlanNotifier extends StateNotifier<WeeklyMealPlanModel?> {
       _savePlan(newPlan);
   }
 
-  void removeFoodFromMeal(int dayIndex, int mealIndex, String cartItemId) {
-      if (state == null) return;
-      if (ref.read(completedDaysProvider).contains(dayIndex)) return; // Bloquear quitar en días listos
-      
-      final currentWeek = state!;
-      final currentDay = currentWeek.dailyPlans[dayIndex];
-      final currentMeal = currentDay.meals[mealIndex];
+  void removeFoodFromMeal(int dayIndex, int mealIndex, String itemId) {
+    if (state == null) return;
+    final plan = state!;
+    final newDailyPlans = List<DailyMealPlanModel>.from(plan.dailyPlans);
+    final day = newDailyPlans[dayIndex];
+    final newMeals = List<MealModel>.from(day.meals);
+    final meal = newMeals[mealIndex];
+    
+    final newItems = meal.items.where((item) => item.id != itemId).toList();
+    
+    newMeals[mealIndex] = meal.copyWith(items: newItems);
+    newDailyPlans[dayIndex] = day.copyWith(meals: newMeals);
+    
+    state = plan.copyWith(dailyPlans: newDailyPlans);
+    _savePlan(state!);
+  }
 
-      final newItems = currentMeal.items.where((item) => item.id != cartItemId).toList();
+  void markItemCompleted(int dayIndex, int mealIndex, String itemId) {
+    if (state == null) return;
+    final plan = state!;
+    final newDailyPlans = List<DailyMealPlanModel>.from(plan.dailyPlans);
+    final day = newDailyPlans[dayIndex];
+    final newMeals = List<MealModel>.from(day.meals);
+    final meal = newMeals[mealIndex];
+    final newItems = List<CartItemModel>.from(meal.items);
 
-      final newMeal = MealModel(
-          id: currentMeal.id,
-          name: currentMeal.name,
-          items: newItems
-      );
-
-      final newMeals = List<MealModel>.from(currentDay.meals);
-      newMeals[mealIndex] = newMeal;
-
-      final newDay = DailyMealPlanModel(
-          id: currentDay.id,
-          date: currentDay.date,
-          meals: newMeals,
-          targetCalories: currentDay.targetCalories,
-          targetProtein: currentDay.targetProtein,
-      );
-
-      final newDailyPlans = List<DailyMealPlanModel>.from(currentWeek.dailyPlans);
-      newDailyPlans[dayIndex] = newDay;
-
-      final newPlan = WeeklyMealPlanModel(
-          id: currentWeek.id,
-          startDate: currentWeek.startDate,
-          endDate: currentWeek.endDate,
-          dailyPlans: newDailyPlans,
-      );
-      state = newPlan;
-      _savePlan(newPlan);
+    final itemIndex = newItems.indexWhere((i) => i.id == itemId);
+    if (itemIndex >= 0) {
+      newItems[itemIndex] = newItems[itemIndex].copyWith(isCompleted: true);
+      newMeals[mealIndex] = meal.copyWith(items: newItems);
+      newDailyPlans[dayIndex] = day.copyWith(meals: newMeals);
+      state = plan.copyWith(dailyPlans: newDailyPlans);
+      _savePlan(state!);
+    }
   }
 
   Future<void> clearPlan() async {
@@ -232,38 +203,168 @@ class MealPlanNotifier extends StateNotifier<WeeklyMealPlanModel?> {
 }
 
 final mealPlanProvider = StateNotifierProvider<MealPlanNotifier, WeeklyMealPlanModel?>((ref) {
-  return MealPlanNotifier(ref);
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  return MealPlanNotifier(ref, userId);
+});
+
+// ── Completion Timestamps ─────────────────────────────────────
+// Stores the exact DateTime when each day was marked completed.
+// Used to enforce a 24-hour waiting period between day completions.
+
+class CompletionTimestamp {
+  final int dayIndex;
+  final DateTime completedAt;
+  const CompletionTimestamp({required this.dayIndex, required this.completedAt});
+  
+  Map<String, dynamic> toJson() => {
+    'dayIndex': dayIndex,
+    'completedAt': completedAt.toIso8601String(),
+  };
+  
+  factory CompletionTimestamp.fromJson(Map<String, dynamic> json) => CompletionTimestamp(
+    dayIndex: json['dayIndex'],
+    completedAt: DateTime.parse(json['completedAt']),
+  );
+}
+
+class CompletionTimestampsNotifier extends StateNotifier<Map<int, DateTime>> {
+  final Ref ref;
+  final String? _userId;
+  
+  String get _timestampKey => 'completion_timestamps_$_userId';
+  
+  CompletionTimestampsNotifier(this.ref, this._userId) : super({}) {
+    if (_userId != null) {
+      _load();
+    }
+  }
+  
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final jsonStr = prefs.getString(_timestampKey);
+      if (jsonStr != null) {
+        final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
+        state = decoded.map((key, value) => MapEntry(int.parse(key), DateTime.parse(value as String)));
+      }
+    } catch (_) {
+      state = {};
+    }
+  }
+  
+  Future<void> _save() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final encoded = state.map((key, value) => MapEntry(key.toString(), value.toIso8601String()));
+      await prefs.setString(_timestampKey, jsonEncode(encoded));
+    } catch (_) {}
+  }
+  
+  Future<void> markDayCompleted(int dayIndex) async {
+    final now = DateTime.now();
+    state = {...state, dayIndex: now};
+    await _save();
+  }
+  
+  /// Returns null if no waiting period, or the DateTime when the next day unlocks
+  DateTime? getNextUnlockTime(int completedDayIndex) {
+    final completedAt = state[completedDayIndex];
+    if (completedAt == null) return null;
+    return completedAt.add(const Duration(hours: 24));
+  }
+  
+  /// Check if the 24-hour window has passed since a specific day was completed
+  bool isDayUnlocked(int dayIndex) {
+    if (dayIndex == 0) return true; // Day 1 is always unlocked
+    final previousDay = dayIndex - 1;
+    final previousCompletedAt = state[previousDay];
+    if (previousCompletedAt == null) return false; // Previous day not completed
+    return DateTime.now().isAfter(previousCompletedAt.add(const Duration(hours: 24)));
+  }
+  
+  /// Returns Duration remaining until next day unlocks (null if already unlocked)
+  Duration? getTimeRemaining(int forDayIndex) {
+    if (forDayIndex == 0) return null;
+    final previousDay = forDayIndex - 1;
+    final previousCompletedAt = state[previousDay];
+    if (previousCompletedAt == null) return null;
+    final unlockTime = previousCompletedAt.add(const Duration(hours: 24));
+    final remaining = unlockTime.difference(DateTime.now());
+    if (remaining.isNegative) return null;
+    return remaining;
+  }
+  
+  Future<void> clearTimestamps() async {
+    state = {};
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_timestampKey);
+  }
+}
+
+final completionTimestampsProvider = StateNotifierProvider<CompletionTimestampsNotifier, Map<int, DateTime>>((ref) {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  return CompletionTimestampsNotifier(ref, userId);
 });
 
 // ── Day Lock Logic ──────────────────────────────────────────────
-// Calculates which day (0-6) the plan is on based on today's date.
+// Calculates which day (0-6) the plan is on based on completion timestamps.
+// A day is "active" if: previous day is completed AND 24h have passed.
 final activeDayIndexProvider = Provider<int>((ref) {
   final plan = ref.watch(mealPlanProvider);
   if (plan == null) return 0;
-  final today = DateTime.now();
-  final start = plan.startDate;
-  final diff = today.difference(DateTime(start.year, start.month, start.day)).inDays;
-  return diff.clamp(0, 6);
+  
+  final completed = ref.watch(completedDaysProvider);
+  final timestamps = ref.watch(completionTimestampsProvider);
+  
+  if (completed.isEmpty) return 0;
+  
+  // Find the highest completed day
+  int maxCompleted = completed.reduce((a, b) => a > b ? a : b);
+  
+  // The next potential day
+  int nextDay = maxCompleted + 1;
+  if (nextDay > 6) return 6; // Cap at day 7
+  
+  // Check if 24h have passed since last completion
+  final lastCompletedAt = timestamps[maxCompleted];
+  if (lastCompletedAt != null) {
+    final unlockTime = lastCompletedAt.add(const Duration(hours: 24));
+    if (DateTime.now().isBefore(unlockTime)) {
+      // Still in waiting period - active day stays at the completed day
+      // but user can VIEW the next day (read-only)
+      return maxCompleted;
+    }
+  }
+  
+  return nextDay.clamp(0, 6);
 });
 
 // Tracks which days have been manually marked as completed.
 final completedDaysProvider = StateNotifierProvider<CompletedDaysNotifier, Set<int>>((ref) {
-  return CompletedDaysNotifier();
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  return CompletedDaysNotifier(ref, userId);
 });
 
 class CompletedDaysNotifier extends StateNotifier<Set<int>> {
-  CompletedDaysNotifier() : super({}) {
-    _loadCompletedDays();
-  }
+  final Ref ref;
+  final String? _userId;
 
-  static const _completedKey = 'completed_days_set';
+  String get _completedKey => 'completed_days_set_$_userId';
+
+  CompletedDaysNotifier(this.ref, this._userId) : super({}) {
+    if (_userId != null) {
+      _loadCompletedDays();
+    }
+  }
 
   Future<void> _loadCompletedDays() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final list = prefs.getStringList(_completedKey) ?? [];
       state = list.map((e) => int.parse(e)).toSet();
-    } catch (_) {}
+    } catch (_) {
+      state = {};
+    }
   }
 
   Future<void> _saveCompletedDays(Set<int> days) async {
@@ -281,5 +382,106 @@ class CompletedDaysNotifier extends StateNotifier<Set<int>> {
   bool isCompleted(int dayIndex) => state.contains(dayIndex);
 }
 
+// ── Meal Plan Streak Provider ─────────────────────────────────
+// Tracks consecutive days completed in the current meal plan specifically.
+class MealPlanStreakNotifier extends StateNotifier<int> {
+  final Ref ref;
+  final String? _userId;
+  
+  String get _streakKey => 'meal_plan_streak_$_userId';
+  String get _lastCompletionKey => 'meal_plan_last_completion_$_userId';
+  
+  MealPlanStreakNotifier(this.ref, this._userId) : super(0) {
+    if (_userId != null) {
+      _load();
+    }
+  }
+  
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      state = prefs.getInt(_streakKey) ?? 0;
+      
+      // Check if streak should be reset (more than 48h since last completion)
+      final lastStr = prefs.getString(_lastCompletionKey);
+      if (lastStr != null) {
+        final last = DateTime.parse(lastStr);
+        if (DateTime.now().difference(last).inHours > 48) {
+          state = 0;
+          await prefs.setInt(_streakKey, 0);
+        }
+      }
+    } catch (_) {
+      state = 0;
+    }
+  }
+  
+  Future<void> incrementStreak() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final now = DateTime.now();
+      final todayKey = '${now.year}-${now.month}-${now.day}';
+      final lastIncrement = prefs.getString('meal_streak_last_inc_${_userId ?? ""}');
+      
+      if (lastIncrement != todayKey) {
+        state = state + 1;
+        await prefs.setInt(_streakKey, state);
+        await prefs.setString(_lastCompletionKey, now.toIso8601String());
+        await prefs.setString('meal_streak_last_inc_${_userId ?? ""}', todayKey);
+        
+        // Also increment the global streak
+        ref.read(validStreakProvider.notifier).incrementStreakToday();
+      }
+    } catch (_) {}
+  }
+  
+  Future<void> resetStreak() async {
+    state = 0;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_streakKey, 0);
+    } catch (_) {}
+  }
+}
+
+final mealPlanStreakProvider = StateNotifierProvider<MealPlanStreakNotifier, int>((ref) {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  return MealPlanStreakNotifier(ref, userId);
+});
+
 // Helper provider for current view day index
 final currentDayIndexProvider = StateProvider<int>((ref) => 0);
+
+// ── Day Status Enum ─────────────────────────────────────────
+enum DayStatus {
+  completed,   // Day is done
+  active,      // Currently available for interaction
+  locked,      // Previous day not completed
+  waitingPeriod, // Previous day completed but 24h haven't passed
+}
+
+// Provider that computes the status of each day
+final dayStatusProvider = Provider.family<DayStatus, int>((ref, dayIndex) {
+  final completed = ref.watch(completedDaysProvider);
+  final timestamps = ref.watch(completionTimestampsProvider);
+  
+  if (completed.contains(dayIndex)) return DayStatus.completed;
+  
+  if (dayIndex == 0) {
+    return completed.contains(0) ? DayStatus.completed : DayStatus.active;
+  }
+  
+  final previousCompleted = completed.contains(dayIndex - 1);
+  if (!previousCompleted) return DayStatus.locked;
+  
+  // Previous is completed - check 24h window
+  final previousTimestamp = timestamps[dayIndex - 1];
+  if (previousTimestamp != null) {
+    final unlockTime = previousTimestamp.add(const Duration(hours: 24));
+    if (DateTime.now().isBefore(unlockTime)) {
+      return DayStatus.waitingPeriod;
+    }
+  }
+  
+  return DayStatus.active;
+});

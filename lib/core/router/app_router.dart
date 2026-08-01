@@ -41,6 +41,10 @@ final routerProvider = Provider<GoRouter>((ref) {
          return AppConstants.routeQuestionnaire;
       }
 
+      if (isAuth && hasCompletedQuestionnaire && state.matchedLocation == AppConstants.routeQuestionnaire) {
+        return AppConstants.routeDashboard;
+      }
+
       return null;
     },
     routes: [

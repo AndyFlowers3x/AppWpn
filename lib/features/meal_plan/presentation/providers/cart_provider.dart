@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/models/meal_plan_models.dart';
 import 'food_database_provider.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 // StateNotifier para manejar los items en el carrito
 class CartNotifier extends StateNotifier<List<CartItemModel>> {
@@ -52,6 +53,8 @@ class CartNotifier extends StateNotifier<List<CartItemModel>> {
 }
 
 final cartProvider = StateNotifierProvider<CartNotifier, List<CartItemModel>>((ref) {
+  // Reset cart when user changes
+  ref.watch(authProvider.select((s) => s.user?.id));
   return CartNotifier();
 });
 

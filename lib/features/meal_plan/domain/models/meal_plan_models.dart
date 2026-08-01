@@ -7,6 +7,7 @@ class FoodItemModel {
   final double protein;
   final double carbs;
   final double fats;
+  final double fiber; // Added fiber
   final String unit;  // kg, g, unidad, litro
 
   const FoodItemModel({
@@ -18,19 +19,23 @@ class FoodItemModel {
     required this.protein,
     required this.carbs,
     required this.fats,
+    this.fiber = 0.0,
     required this.unit,
   });
 
   Map<String, dynamic> toJson() => {
     'id': id, 'name': name, 'category': category, 'imageUrl': imageUrl,
-    'calories': calories, 'protein': protein, 'carbs': carbs, 'fats': fats, 'unit': unit
+    'calories': calories, 'protein': protein, 'carbs': carbs, 'fats': fats, 
+    'fiber': fiber, 'unit': unit
   };
 
   factory FoodItemModel.fromJson(Map<String, dynamic> json) => FoodItemModel(
     id: json['id'], name: json['name'], category: json['category'],
     imageUrl: json['imageUrl'], calories: json['calories'].toDouble(), 
     protein: json['protein'].toDouble(), carbs: json['carbs'].toDouble(), 
-    fats: json['fats'].toDouble(), unit: json['unit'],
+    fats: json['fats'].toDouble(), 
+    fiber: json['fiber']?.toDouble() ?? 0.0,
+    unit: json['unit'],
   );
 }
 
@@ -38,19 +43,35 @@ class CartItemModel {
   final String id;
   final FoodItemModel food;
   final double quantity; // in grams, ml, or units
+  final bool isCompleted;
 
   const CartItemModel({
     required this.id,
     required this.food,
     required this.quantity,
+    this.isCompleted = false,
   });
 
+  CartItemModel copyWith({
+    String? id,
+    FoodItemModel? food,
+    double? quantity,
+    bool? isCompleted,
+  }) {
+    return CartItemModel(
+      id: id ?? this.id,
+      food: food ?? this.food,
+      quantity: quantity ?? this.quantity,
+      isCompleted: isCompleted ?? this.isCompleted,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
-    'id': id, 'food': food.toJson(), 'quantity': quantity
+    'id': id, 'food': food.toJson(), 'quantity': quantity, 'isCompleted': isCompleted
   };
 
   factory CartItemModel.fromJson(Map<String, dynamic> json) => CartItemModel(
-    id: json['id'], food: FoodItemModel.fromJson(json['food']), quantity: json['quantity'].toDouble()
+    id: json['id'], food: FoodItemModel.fromJson(json['food']), quantity: json['quantity'].toDouble(), isCompleted: json['isCompleted'] ?? false
   );
 }
 
@@ -65,10 +86,23 @@ class MealModel {
     required this.items,
   });
 
+  MealModel copyWith({
+    String? id,
+    String? name,
+    List<CartItemModel>? items,
+  }) {
+    return MealModel(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      items: items ?? this.items,
+    );
+  }
+
   double get totalCalories => items.fold(0, (sum, item) => sum + (item.food.calories * item.quantity * 4.53592));
   double get totalProtein => items.fold(0, (sum, item) => sum + (item.food.protein * item.quantity * 4.53592));
   double get totalCarbs => items.fold(0, (sum, item) => sum + (item.food.carbs * item.quantity * 4.53592));
   double get totalFats => items.fold(0, (sum, item) => sum + (item.food.fats * item.quantity * 4.53592));
+  double get totalFiber => items.fold(0, (sum, item) => sum + (item.food.fiber * item.quantity * 4.53592));
   double get totalFat => totalFats;
 
   Map<String, dynamic> toJson() => {
@@ -100,10 +134,31 @@ class DailyMealPlanModel {
     this.targetFat = 0.0,
   });
 
+  DailyMealPlanModel copyWith({
+    String? id,
+    DateTime? date,
+    List<MealModel>? meals,
+    double? targetCalories,
+    double? targetProtein,
+    double? targetCarbs,
+    double? targetFat,
+  }) {
+    return DailyMealPlanModel(
+      id: id ?? this.id,
+      date: date ?? this.date,
+      meals: meals ?? this.meals,
+      targetCalories: targetCalories ?? this.targetCalories,
+      targetProtein: targetProtein ?? this.targetProtein,
+      targetCarbs: targetCarbs ?? this.targetCarbs,
+      targetFat: targetFat ?? this.targetFat,
+    );
+  }
+
   double get totalCalories => meals.fold(0, (sum, meal) => sum + meal.totalCalories);
   double get totalProtein => meals.fold(0, (sum, meal) => sum + meal.totalProtein);
   double get totalCarbs => meals.fold(0, (sum, meal) => sum + meal.totalCarbs);
   double get totalFats => meals.fold(0, (sum, meal) => sum + meal.totalFats);
+  double get totalFiber => meals.fold(0, (sum, meal) => sum + meal.totalFiber);
   double get totalFat => totalFats;
 
   Map<String, dynamic> toJson() => {
@@ -135,6 +190,20 @@ class WeeklyMealPlanModel {
     required this.endDate,
     required this.dailyPlans,
   });
+
+  WeeklyMealPlanModel copyWith({
+    String? id,
+    DateTime? startDate,
+    DateTime? endDate,
+    List<DailyMealPlanModel>? dailyPlans,
+  }) {
+    return WeeklyMealPlanModel(
+      id: id ?? this.id,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
+      dailyPlans: dailyPlans ?? this.dailyPlans,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'id': id, 'startDate': startDate.toIso8601String(), 'endDate': endDate.toIso8601String(),

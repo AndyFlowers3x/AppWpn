@@ -19,212 +19,341 @@ class ManualMealForm extends ConsumerStatefulWidget {
 }
 
 class _ManualMealFormState extends ConsumerState<ManualMealForm> {
+  late TextEditingController _nameController;
+  final TextEditingController _searchController = TextEditingController();
+  
+  List<CartItemModel> _currentItems = [];
   String _searchQuery = '';
-  FoodItemModel? _selectedFood;
-  final TextEditingController _quantityController = TextEditingController(text: '1');
+  
+  @override
+  void initState() {
+    super.initState();
+    final mealPlan = ref.read(mealPlanProvider);
+    if (mealPlan != null) {
+      final meal = mealPlan.dailyPlans[widget.dayIndex].meals[widget.mealIndex];
+      _nameController = TextEditingController(text: meal.name);
+      _currentItems = List.from(meal.items);
+    } else {
+      _nameController = TextEditingController(text: 'New Meal');
+    }
+  }
 
   @override
   void dispose() {
-    _quantityController.dispose();
+    _nameController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
-  void _addFoodToPlan() {
-    if (_selectedFood == null) return;
-    final quantity = double.tryParse(_quantityController.text) ?? 100;
-    
-    ref.read(mealPlanProvider.notifier).addFoodToMeal(
+  void _addFood(FoodItemModel food) {
+    setState(() {
+      _currentItems.add(CartItemModel(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        food: food,
+        quantity: 0.22, // roughly 100g in lbs
+      ));
+      _searchQuery = '';
+      _searchController.clear();
+      FocusScope.of(context).unfocus();
+    });
+  }
+
+  void _updateQuantity(int index, double newQuantity) {
+    setState(() {
+      _currentItems[index] = CartItemModel(
+        id: _currentItems[index].id,
+        food: _currentItems[index].food,
+        quantity: newQuantity,
+      );
+    });
+  }
+
+  void _removeFood(int index) {
+    setState(() {
+      _currentItems.removeAt(index);
+    });
+  }
+
+  void _saveMeal() {
+    ref.read(mealPlanProvider.notifier).updateMeal(
       widget.dayIndex,
       widget.mealIndex,
-      _selectedFood!,
-      quantity,
+      _nameController.text.isEmpty ? 'Meal' : _nameController.text,
+      _currentItems,
     );
-    
     Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    
     final foodDatabase = ref.watch(foodDatabaseProvider);
-    final filteredFoods = foodDatabase.where((food) {
-      return food.name.toLowerCase().contains(_searchQuery.toLowerCase()) || 
-             food.category.toLowerCase().contains(_searchQuery.toLowerCase());
-    }).toList();
+    final filteredFoods = _searchQuery.isEmpty 
+      ? <FoodItemModel>[] 
+      : foodDatabase.where((food) => 
+          food.name.toLowerCase().contains(_searchQuery.toLowerCase()) || 
+          food.category.toLowerCase().contains(_searchQuery.toLowerCase())
+        ).take(5).toList();
+
+    double totalCal = 0;
+    double totalPro = 0;
+    double totalCarb = 0;
+    double totalFat = 0;
+    double totalFib = 0;
+    
+    for (var item in _currentItems) {
+      double factor = item.quantity * 4.53592;
+      totalCal += item.food.calories * factor;
+      totalPro += item.food.protein * factor;
+      totalCarb += item.food.carbs * factor;
+      totalFat += item.food.fats * factor;
+      totalFib += item.food.fiber * factor;
+    }
 
     return Container(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-        top: 24,
-        left: 24,
-        right: 24,
-      ),
+      height: MediaQuery.of(context).size.height * 0.9,
       decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
+        color: isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Column(
             children: [
-              Text(
-                'Agregar Alimento',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (_selectedFood == null) ...[
-            TextField(
-              decoration: InputDecoration(
-                hintText: 'Buscar (ej. Pollo, Avena, Tacos...)',
-                prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
-              ),
-              onChanged: (val) => setState(() => _searchQuery = val),
-            ),
-            const SizedBox(height: 16),
-            Flexible(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.of(context).size.height * 0.4,
-                ),
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: filteredFoods.length,
-                  itemBuilder: (context, index) {
-                    final food = filteredFoods[index];
-                    return ListTile(
-                      leading: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.network(
-                          food.imageUrl,
-                          width: 50,
-                          height: 50,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, err, stack) => const Icon(Icons.fastfood, size: 40),
-                        ),
-                      ),
-                      title: Text(food.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: Text('${food.category} • ${food.calories} kcal/100g'),
-                      onTap: () => setState(() => _selectedFood = food),
-                    );
-                  },
-                ),
-              ),
-            ),
-          ] else ...[
-            // Muestra detalle del seleccionado y cantidad
-            Card(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.network(
-                        _selectedFood!.imageUrl,
-                        width: 60,
-                        height: 60,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, err, stack) => const Icon(Icons.fastfood, size: 50),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(_selectedFood!.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                          Text('${_selectedFood!.calories} kcal / 100g', style: TextStyle(color: Colors.grey[600])),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.edit),
-                      onPressed: () => setState(() => _selectedFood = null),
-                    )
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _quantityController,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: 'Cantidad',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-                    ),
-                    onChanged: (val) => setState((){}), // trigger rebuild to update calculated macros
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Text('lb', style: TextStyle(fontWeight: FontWeight.bold)),
-                ),
+              // Header
+              Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: theme.scaffoldBackgroundColor,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 4, offset: const Offset(0, 2))
               ],
             ),
-            const SizedBox(height: 16),
-            _buildCalculatedMacros(),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: _addFoodToPlan,
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                const Expanded(
+                  child: Text(
+                    'Manual Entry',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                const SizedBox(width: 48), // balance back button
+              ],
+            ),
+          ),
+          
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.only(
+                left: 20, right: 20, top: 24,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 100,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Meal Information', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  const Text('Meal Name', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _nameController,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: theme.colorScheme.surface,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 24),
+                  const Text('Add Foods', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  
+                  // Search Bar
+                  TextField(
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText: 'Search foods...',
+                      prefixIcon: const Icon(Icons.search),
+                      filled: true,
+                      fillColor: theme.colorScheme.surface,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                    onChanged: (val) => setState(() => _searchQuery = val),
+                  ),
+                  
+                  // Search Results
+                  if (filteredFoods.isNotEmpty)
+                    Container(
+                      margin: const EdgeInsets.only(top: 8),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)],
+                      ),
+                      child: Column(
+                        children: filteredFoods.map((food) => ListTile(
+                          leading: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.network(food.imageUrl, width: 40, height: 40, fit: BoxFit.cover,
+                                errorBuilder: (_,__,___) => const Icon(Icons.fastfood, size: 30)),
+                          ),
+                          title: Text(food.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                          subtitle: Text('${food.calories.toInt()} kcal / 100g', style: const TextStyle(fontSize: 12)),
+                          trailing: const Icon(Icons.add_circle, color: Colors.green),
+                          onTap: () => _addFood(food),
+                        )).toList(),
+                      ),
+                    ),
+
+                  const SizedBox(height: 16),
+                  
+                  // Added Items
+                  if (_currentItems.isNotEmpty)
+                    Column(
+                      children: _currentItems.asMap().entries.map((entry) {
+                        int idx = entry.key;
+                        CartItemModel item = entry.value;
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Row(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.network(item.food.imageUrl, width: 48, height: 48, fit: BoxFit.cover,
+                                      errorBuilder: (_,__,___) => const Icon(Icons.fastfood, size: 36)),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(item.food.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                                      const SizedBox(height: 4),
+                                      Text('${(item.food.calories * item.quantity * 4.53592).toInt()} kcal', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  width: 80,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: Colors.grey.withOpacity(0.3)),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: TextFormField(
+                                          initialValue: item.quantity.toStringAsFixed(2),
+                                          keyboardType: TextInputType.number,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                                          decoration: const InputDecoration(border: InputBorder.none, isDense: true, contentPadding: EdgeInsets.zero),
+                                          onChanged: (val) {
+                                            final parsed = double.tryParse(val);
+                                            if (parsed != null) _updateQuantity(idx, parsed);
+                                          },
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.only(right: 8),
+                                        child: const Text('lb', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.close, size: 20, color: Colors.grey),
+                                  onPressed: () => _removeFood(idx),
+                                )
+                              ],
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  
+                  const SizedBox(height: 24),
+                  const Text('Nutritional Summary', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surface,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      children: [
+                        _SummaryRow('Calories', '${totalCal.toInt()} kcal', isBold: true),
+                        const Divider(height: 24),
+                        _SummaryRow('Protein', '${totalPro.toInt()} g'),
+                        const SizedBox(height: 12),
+                        _SummaryRow('Carbs', '${totalCarb.toInt()} g'),
+                        const SizedBox(height: 12),
+                        _SummaryRow('Fat', '${totalFat.toInt()} g'),
+                        const SizedBox(height: 12),
+                        _SummaryRow('Fiber', '${totalFib.toInt()} g'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          ],
+          ), // Closes Column
+          
+          // Fixed Bottom Button
+          Positioned(
+            bottom: MediaQuery.of(context).viewInsets.bottom > 0 ? MediaQuery.of(context).viewInsets.bottom + 16 : 32,
+            left: 20,
+            right: 20,
+            child: ElevatedButton(
+              onPressed: _saveMeal,
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                backgroundColor: theme.primaryColor,
+                foregroundColor: Colors.white,
+                elevation: 4,
               ),
-              child: const Text('Guardar Comida', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              child: const Text('Add to Meal Plan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
-          ],
-          const SizedBox(height: 24),
+          ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildCalculatedMacros() {
-    final quantity = double.tryParse(_quantityController.text) ?? 0;
-    // Database values are per 100g. 1 lb = 453.592g. So portion factor = quantity * 4.53592
-    final factor = quantity * 4.53592;
-    
+class _SummaryRow extends StatelessWidget {
+  final String label;
+  final String value;
+  final bool isBold;
+
+  const _SummaryRow(this.label, this.value, {this.isBold = false});
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _macroInfo('Calorías', (_selectedFood!.calories * factor).toStringAsFixed(0), 'kcal', Colors.orange),
-        _macroInfo('Proteína', (_selectedFood!.protein * factor).toStringAsFixed(1), 'g', Colors.redAccent),
-        _macroInfo('Carbs', (_selectedFood!.carbs * factor).toStringAsFixed(1), 'g', Colors.blue),
-        _macroInfo('Grasas', (_selectedFood!.fats * factor).toStringAsFixed(1), 'g', Colors.green),
-      ],
-    );
-  }
-
-  Widget _macroInfo(String label, String value, String unit, Color color) {
-    return Column(
-      children: [
-        Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
-        Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-        Text(unit, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+        Text(label, style: TextStyle(fontSize: isBold ? 16 : 14, fontWeight: isBold ? FontWeight.bold : FontWeight.w500, color: isBold ? null : Colors.grey[700])),
+        Text(value, style: TextStyle(fontSize: isBold ? 16 : 14, fontWeight: isBold ? FontWeight.bold : FontWeight.w600)),
       ],
     );
   }

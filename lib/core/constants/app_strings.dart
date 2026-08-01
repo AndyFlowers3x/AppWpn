@@ -36,6 +36,8 @@ static final cart = _CartStrings();
 
 static final hydration = _HydrationStrings();
   
+static final assistant = _AssistantStrings();
+  
 }
 
 // =========================
@@ -45,28 +47,22 @@ class _ProfileStrings {
 
   String title(AppLanguage lang) {
     switch (lang) {
-      case AppLanguage.es: return 'Perfil';
-      case AppLanguage.en: return 'Profile';
-      case AppLanguage.fr: return 'Profil';
-      case AppLanguage.it: return 'Profilo';
+      case AppLanguage.es: 
+      case AppLanguage.en: 
+      case AppLanguage.fr: 
+      case AppLanguage.it: return 'Profile';
     }
   }
 
   String weight(AppLanguage lang) {
     switch (lang) {
-      case AppLanguage.es: return 'Peso (lb)';
-      case AppLanguage.en: return 'Weight (lb)';
-      case AppLanguage.fr: return 'Poids (lb)';
-      case AppLanguage.it: return 'Peso (lb)';
+      default: return 'Weight (lb)';
     }
   }
 
   String height(AppLanguage lang) {
     switch (lang) {
-      case AppLanguage.es: return 'Altura (ft)';
-      case AppLanguage.en: return 'Height (ft)';
-      case AppLanguage.fr: return 'Taille (ft)';
-      case AppLanguage.it: return 'Altezza (ft)';
+      default: return 'Height (ft)';
     }
   }
 
@@ -81,10 +77,7 @@ class _ProfileStrings {
 
   String user(AppLanguage lang) {
     switch (lang) {
-      case AppLanguage.es: return 'Usuario';
-      case AppLanguage.en: return 'User';
-      case AppLanguage.fr: return 'Utilisateur';
-      case AppLanguage.it: return 'Utente';
+      default: return 'User';
     }
   }
 }
@@ -94,147 +87,31 @@ class _ProfileStrings {
 // =========================
 class _SettingsStrings {
 
-String light(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Claro';
-    case AppLanguage.en: return 'Light';
-    case AppLanguage.fr: return 'Clair';
-    case AppLanguage.it: return 'Chiaro';
-  }
-}
- String premium(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Versión Premium';
-    case AppLanguage.en: return 'Premium Version';
-    case AppLanguage.fr: return 'Version Premium';
-    case AppLanguage.it: return 'Versione Premium';
-  }
-}
+  String light(AppLanguage lang) => 'Light';
+  String dark(AppLanguage lang) => 'Dark';
+  String system(AppLanguage lang) => 'System';
 
- String unlock(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Desbloquea funciones avanzadas';
-    case AppLanguage.en: return 'Unlock advanced features';
-    case AppLanguage.fr: return 'Débloquez des fonctionnalités avancées';
-    case AppLanguage.it: return 'Sblocca funzionalità avanzate';
-  }
-}
-
-String dark(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Oscuro';
-    case AppLanguage.en: return 'Dark';
-    case AppLanguage.fr: return 'Sombre';
-    case AppLanguage.it: return 'Scuro';
-  }
-}
-
-String system(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Sistema';
-    case AppLanguage.en: return 'System';
-    case AppLanguage.fr: return 'Système';
-    case AppLanguage.it: return 'Sistema';
-  }
-}
-
-  String title(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Ajustes';
-      case AppLanguage.en: return 'Settings';
-      case AppLanguage.fr: return 'Paramètres';
-      case AppLanguage.it: return 'Impostazioni';
-    }
-  }
-
-  String language(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Idioma';
-      case AppLanguage.en: return 'Language';
-      case AppLanguage.fr: return 'Langue';
-      case AppLanguage.it: return 'Lingua';
-    }
-  }
-
-  String appearance(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Apariencia';
-      case AppLanguage.en: return 'Appearance';
-      case AppLanguage.fr: return 'Apparence';
-      case AppLanguage.it: return 'Aspetto';
-    }
-  }
-
-  String notifications(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Notificaciones';
-      case AppLanguage.en: return 'Notifications';
-      case AppLanguage.fr: return 'Notifications';
-      case AppLanguage.it: return 'Notifiche';
-    }
-  }
-
-  String logout(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Cerrar Sesión';
-      case AppLanguage.en: return 'Log Out';
-      case AppLanguage.fr: return 'Se Déconnecter';
-      case AppLanguage.it: return 'Disconnettersi';
-    }
-  }
-
-  String preferences(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Preferencias';
-    case AppLanguage.en: return 'Preferences';
-    case AppLanguage.fr: return 'Préférences';
-    case AppLanguage.it: return 'Preferenze';
-  }
-}
-
-
-String weightUnit(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Unidades de peso';
-    case AppLanguage.en: return 'Weight Units';
-    case AppLanguage.fr: return 'Unités de poids';
-    case AppLanguage.it: return 'Unità di peso';
-  }
-}
-
-  String kilograms(AppLanguage lang) {
-    return 'lb';
-  }
-
-  String pounds(AppLanguage lang) {
-    return 'lb';
-  }
-
-  String cm(AppLanguage lang) {
-    return 'ft';
-  }
-
-// =========================
-// NOTIFICACIONES
-// =========================
-
-String notifica(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Notificaciones';
-    case AppLanguage.en: return 'Notifications';
-    case AppLanguage.fr: return 'Notifications';
-    case AppLanguage.it: return 'Notifiche';
-  }
-}
-
-String alerts(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Alertas y recordatorios';
-    case AppLanguage.en: return 'Alerts and reminders';
-    case AppLanguage.fr: return 'Alertes et rappels';
-    case AppLanguage.it: return 'Avvisi e promemoria';
-  }
-}
+  String selectLanguage(AppLanguage lang) => 'Select Language';
+  String cancel(AppLanguage lang) => 'Cancel';
+  String save(AppLanguage lang) => 'Save';
+  String editProfile(AppLanguage lang) => 'Edit Profile';
+  String selectGoal(AppLanguage lang) => 'Select Goal';
+  String updateHeight(AppLanguage lang) => 'Update Height';
+  String feet(AppLanguage lang) => 'Feet';
+  String inches(AppLanguage lang) => 'Inches';
+  String preferences(AppLanguage lang) => 'Preferences';
+  String alerts(AppLanguage lang) => 'Alerts & Notifications';
+  String themeSystem(AppLanguage lang) => 'Follow System';
+  String themeLight(AppLanguage lang) => 'Light Mode';
+  String themeDark(AppLanguage lang) => 'Dark Mode';
+  String title(AppLanguage lang) => 'Settings';
+  String language(AppLanguage lang) => 'Language';
+  String appearance(AppLanguage lang) => 'Appearance';
+  String notifications(AppLanguage lang) => 'Notifications';
+  String logout(AppLanguage lang) => 'Log Out';
+  String deleteAccount(AppLanguage lang) => 'Delete Account';
+  String delete(AppLanguage lang) => 'Delete';
+  String deleteAccountConfirm(AppLanguage lang) => 'Are you sure you want to delete your account? This action is permanent and cannot be undone.';
 }
 
 // =========================
@@ -322,63 +199,15 @@ class _GeneralStrings {
 }
   // DASHBOARD
 class _DashbStrings {
-String greeting(AppLanguage lang, String name) {
-  switch (lang) {
-    case AppLanguage.es:
-      return '¡Hola, $name!';
-    case AppLanguage.en:
-      return 'Hello, $name!';
-    case AppLanguage.fr:
-      return 'Bonjour, $name!';
-    case AppLanguage.it:
-      return 'Ciao, $name!';
-  }
-}
+  String greeting(AppLanguage lang, String name) => 'Hello, $name!';
+  String goalAchievement(AppLanguage lang) => 'Goal Achievement';
+  String glasses(AppLanguage lang, int count) => '$count glasses';
+  String summary(AppLanguage lang) => 'Daily Summary';
 
-String summary(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Resumen del día';
-    case AppLanguage.en: return 'Daily Summary';
-    case AppLanguage.fr: return 'Résumé du jour';
-    case AppLanguage.it: return 'Riepilogo del giorno';
-  }
-}
-
-String calories(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Calorías';
-    case AppLanguage.en: return 'Calories';
-    case AppLanguage.fr: return 'Calories';
-    case AppLanguage.it: return 'Calorie';
-  }
-}
-
-String dailyProgress(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Progreso Diario';
-    case AppLanguage.en: return 'Daily Progress';
-    case AppLanguage.fr: return 'Progrès quotidien';
-    case AppLanguage.it: return 'Progresso giornaliero';
-  }
-}
-
-String lifeResult(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Resultado de vida';
-    case AppLanguage.en: return 'Life result';
-    case AppLanguage.fr: return 'Résultat de vie';
-    case AppLanguage.it: return 'Risultato di vita';
-  }
-}
-
-String protein(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Proteína';
-    case AppLanguage.en: return 'Protein';
-    case AppLanguage.fr: return 'Protéine';
-    case AppLanguage.it: return 'Proteine';
-  }
-}
+  String calories(AppLanguage lang) => 'Calories';
+  String dailyProgress(AppLanguage lang) => 'Daily Progress';
+  String lifeResult(AppLanguage lang) => 'Life result';
+  String protein(AppLanguage lang) => 'Protein';
 
  String streak(AppLanguage lang) {
   switch (lang) {
@@ -461,533 +290,139 @@ String nextLunch(AppLanguage lang) {
   }
 }
 
-String nutritionalProfile(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Perfil Nutricional';
-    case AppLanguage.en: return 'Nutritional Profile';
-    case AppLanguage.fr: return 'Profil nutritionnel';
-    case AppLanguage.it: return 'Profilo nutrizionale';
-  }
-}
-
- String macros(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Distribución de Macros';
-    case AppLanguage.en: return 'Macro Distribution';
-    case AppLanguage.fr: return 'Répartition des macros';
-    case AppLanguage.it: return 'Distribuzione macro';
-  }
-}
-
-String carbs(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Carbohidratos';
-    case AppLanguage.en: return 'Carbs';
-    case AppLanguage.fr: return 'Glucides';
-    case AppLanguage.it: return 'Carboidrati';
-  }
-}
-
- String fats(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Grasas';
-    case AppLanguage.en: return 'Fats';
-    case AppLanguage.fr: return 'Lipides';
-    case AppLanguage.it: return 'Grassi';
-  }
-}
-String register(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Registrar';
-    case AppLanguage.en: return 'Log';
-    case AppLanguage.fr: return 'Enregistrer';
-    case AppLanguage.it: return 'Registrare';
-  }
-}
-
-String plan(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Plan';
-    case AppLanguage.en: return 'Plan';
-    case AppLanguage.fr: return 'Plan';
-    case AppLanguage.it: return 'Piano';
-  }
-}
-
-String search(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Buscar';
-    case AppLanguage.en: return 'Search';
-    case AppLanguage.fr: return 'Rechercher';
-    case AppLanguage.it: return 'Cerca';
-  }
-}
-
-String assistant(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Asistente';
-    case AppLanguage.en: return 'Assistant';
-    case AppLanguage.fr: return 'Assistant';
-    case AppLanguage.it: return 'Assistente';
-  }
-}
- String carb(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Carbohidratos';
-    case AppLanguage.en: return 'Carbohydrates';
-    case AppLanguage.fr: return 'Glucides';
-    case AppLanguage.it: return 'Carboidrati';
-  }
-}
-
-String fat(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es: return 'Grasas';
-    case AppLanguage.en: return 'Fats';
-    case AppLanguage.fr: return 'Lipides';
-    case AppLanguage.it: return 'Grassi';
-  }
-}
-List<String> months(AppLanguage lang) {
-  switch (lang) {
-    case AppLanguage.es:
-      return ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-    case AppLanguage.en:
-      return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    case AppLanguage.fr:
-      return ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
-    case AppLanguage.it:
-      return ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
-  }
-}
+  String nutritionalProfile(AppLanguage lang) => 'Nutritional Profile';
+  String macros(AppLanguage lang) => 'Macro Distribution';
+  String carbs(AppLanguage lang) => 'Carbs';
+  String fats(AppLanguage lang) => 'Fats';
+  String register(AppLanguage lang) => 'Log';
+  String plan(AppLanguage lang) => 'Plan';
+  String search(AppLanguage lang) => 'Search';
+  String assistant(AppLanguage lang) => 'Assistant';
+  String carb(AppLanguage lang) => 'Carbohydrates';
+  String fat(AppLanguage lang) => 'Fats';
+  List<String> months(AppLanguage lang) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 }
 class _NavStrings {
 
-  String home(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Inicio';
-      case AppLanguage.en: return 'Home';
-      case AppLanguage.fr: return 'Accueil';
-      case AppLanguage.it: return 'Home';
-    }
-  }
-
-  String meals(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Comidas';
-      case AppLanguage.en: return 'Meals';
-      case AppLanguage.fr: return 'Repas';
-      case AppLanguage.it: return 'Pasti';
-    }
-  }
-
-  String plan(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Plan';
-      case AppLanguage.en: return 'Plan';
-      case AppLanguage.fr: return 'Plan';
-      case AppLanguage.it: return 'Piano';
-    }
-  }
-
-  String assistant(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Asistente';
-      case AppLanguage.en: return 'Assistant';
-      case AppLanguage.fr: return 'Assistant';
-      case AppLanguage.it: return 'Assistente';
-    }
-  }
-
-  String settings(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Ajustes';
-      case AppLanguage.en: return 'Settings';
-      case AppLanguage.fr: return 'Paramètres';
-      case AppLanguage.it: return 'Impostazioni';
-    }
-  }
+  String home(AppLanguage lang) => 'Home';
+  String meals(AppLanguage lang) => 'Meals';
+  String plan(AppLanguage lang) => 'Plan';
+  String assistant(AppLanguage lang) => 'Assistant';
+  String settings(AppLanguage lang) => 'Settings';
 }
 
 class _MealsStrings {
 
-  String title(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Registro de Comidas';
-      case AppLanguage.en: return 'Meal Log';
-      case AppLanguage.fr: return 'Journal des repas';
-      case AppLanguage.it: return 'Registro pasti';
-    }
-  }
+  String title(AppLanguage lang) => 'Meal Log';
+  String summary(AppLanguage lang) => 'Today Summary';
+  String goalAchievement(AppLanguage lang) => 'GOAL';
+  String glasses(AppLanguage lang) => 'glasses';
+  String today(AppLanguage lang) => 'Today Log';
+  String search(AppLanguage lang) => 'Search food...';
+  String database(AppLanguage lang) => 'Food Database';
+  String notFound(AppLanguage lang) => 'No foods found';
+  String empty(AppLanguage lang) => 'No entries today';
+  String quantity(AppLanguage lang) => 'Quantity (grams)';
+  String preview(AppLanguage lang, int g) => 'Preview for ${g}g';
+  String added(AppLanguage lang, String name, int g) => '✅ $name (${g}g) added';
+  String items(AppLanguage lang) => 'items';
 
-  String summary(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Resumen de Hoy';
-      case AppLanguage.en: return 'Today Summary';
-      case AppLanguage.fr: return 'Résumé du jour';
-      case AppLanguage.it: return 'Riepilogo giornaliero';
-    }
-  }
-
-  String today(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Registros de Hoy';
-      case AppLanguage.en: return 'Today Log';
-      case AppLanguage.fr: return 'Journal du jour';
-      case AppLanguage.it: return 'Registro di oggi';
-    }
-  }
-
-  String search(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Buscar alimento...';
-      case AppLanguage.en: return 'Search food...';
-      case AppLanguage.fr: return 'Rechercher un aliment...';
-      case AppLanguage.it: return 'Cerca alimento...';
-    }
-  }
-
-  String database(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Base de Alimentos';
-      case AppLanguage.en: return 'Food Database';
-      case AppLanguage.fr: return 'Base de données alimentaires';
-      case AppLanguage.it: return 'Database alimenti';
-    }
-  }
-
-  String notFound(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'No se encontraron alimentos';
-      case AppLanguage.en: return 'No foods found';
-      case AppLanguage.fr: return 'Aucun aliment trouvé';
-      case AppLanguage.it: return 'Nessun alimento trovato';
-    }
-  }
-
-  String empty(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Sin registros hoy';
-      case AppLanguage.en: return 'No entries today';
-      case AppLanguage.fr: return 'Aucune entrée aujourd’hui';
-      case AppLanguage.it: return 'Nessun registro oggi';
-    }
-  }
-
-  String quantity(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Cantidad (gramos)';
-      case AppLanguage.en: return 'Quantity (grams)';
-      case AppLanguage.fr: return 'Quantité (grammes)';
-      case AppLanguage.it: return 'Quantità (grammi)';
-    }
-  }
-
-  String preview(AppLanguage lang, int g) {
-    switch (lang) {
-      case AppLanguage.es: return 'Vista previa para ${g}g';
-      case AppLanguage.en: return 'Preview for ${g}g';
-      case AppLanguage.fr: return 'Aperçu pour ${g}g';
-      case AppLanguage.it: return 'Anteprima per ${g}g';
-    }
-  }
-
-  String added(AppLanguage lang, String name, int g) {
-    switch (lang) {
-      case AppLanguage.es: return '✅ $name (${g}g) agregado';
-      case AppLanguage.en: return '✅ $name (${g}g) added';
-      case AppLanguage.fr: return '✅ $name (${g}g) ajouté';
-      case AppLanguage.it: return '✅ $name (${g}g) aggiunto';
-    }
-  }
+  String carbs(AppLanguage lang) => 'carbs';
 }
 
 class _Categories {
-  String all(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Todos';
-      case AppLanguage.en: return 'All';
-      case AppLanguage.fr: return 'Tous';
-      case AppLanguage.it: return 'Tutti';
-    }
-  }
-
-  String fruits(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Frutas';
-      case AppLanguage.en: return 'Fruits';
-      case AppLanguage.fr: return 'Fruits';
-      case AppLanguage.it: return 'Frutta';
-    }
-  }
-
-  String vegetables(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Verduras';
-      case AppLanguage.en: return 'Vegetables';
-      case AppLanguage.fr: return 'Légumes';
-      case AppLanguage.it: return 'Verdure';
-    }
-  }
-
-  String proteins(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Proteínas';
-      case AppLanguage.en: return 'Proteins';
-      case AppLanguage.fr: return 'Protéines';
-      case AppLanguage.it: return 'Proteine';
-    }
-  }
-
-  String grains(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Granos';
-      case AppLanguage.en: return 'Grains';
-      case AppLanguage.fr: return 'Céréales';
-      case AppLanguage.it: return 'Cereali';
-    }
-  }
-
-  String dairy(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Lácteos';
-      case AppLanguage.en: return 'Dairy';
-      case AppLanguage.fr: return 'Produits laitiers';
-      case AppLanguage.it: return 'Latticini';
-    }
-  }
-
-  String snacks(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Snacks';
-      case AppLanguage.en: return 'Snacks';
-      case AppLanguage.fr: return 'Snacks';
-      case AppLanguage.it: return 'Snack';
-    }
-  }
-
-  String drinks(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Bebidas';
-      case AppLanguage.en: return 'Drinks';
-      case AppLanguage.fr: return 'Boissons';
-      case AppLanguage.it: return 'Bevande';
-    }
-  }
+  String all(AppLanguage lang) => 'All';
+  String fruits(AppLanguage lang) => 'Fruits';
+  String vegetables(AppLanguage lang) => 'Vegetables';
+  String proteins(AppLanguage lang) => 'Proteins';
+  String grains(AppLanguage lang) => 'Grains';
+  String dairy(AppLanguage lang) => 'Dairy';
+  String snacks(AppLanguage lang) => 'Snacks';
+  String drinks(AppLanguage lang) => 'Drinks';
+  String products(AppLanguage lang) => 'Products';
 }
 
 class _MealPlanStrings {
-  String title(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Plan de Comidas';
-      case AppLanguage.en: return 'Meal Plan';
-      case AppLanguage.fr: return 'Plan Alimentaire';
-      case AppLanguage.it: return 'Piano Alimentare';
-    }
+  String title(AppLanguage lang) => 'Meal Plan';
+  String emptyTitle(AppLanguage lang) => 'Don\'t have a plan?';
+  String emptySubtitle(AppLanguage lang) => 'Generate a personalized weekly plan based on your goals and preferences.';
+  String generateButton(AppLanguage lang) => 'Generate Plan Now';
+  String shoppingList(AppLanguage lang) => 'Shopping List';
+  String dayLabel(AppLanguage lang) => 'Day';
+  String dayCompletedTitle(AppLanguage lang) => 'Day Successfully Completed!';
+  String dayCompletedBody(AppLanguage lang) => 'You have completed all your logging for today. Keep it up, you are getting closer to your goal.';
+  String markAsCompleted(AppLanguage lang) => 'Mark day as completed';
+  String noMeals(AppLanguage lang) => 'No meals logged';
+  String addToMeal(AppLanguage lang, String mealName) => 'Add to ${_translateMealName(mealName, lang)}';
+  String planClosed(AppLanguage lang) => 'Plan Closed 🔒';
+  String mealName(String name, AppLanguage lang) => _translateMealName(name, lang);
+  String _translateMealName(String name, AppLanguage lang) {
+    final n = name.toLowerCase();
+    if (n.contains('desayuno')) return 'Breakfast';
+    if (n.contains('almuerzo')) return 'Lunch';
+    if (n.contains('cena')) return 'Dinner';
+    return name;
   }
-
-  String emptyTitle(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Aún no tienes un plan';
-      case AppLanguage.en: return 'You don’t have a plan yet';
-      case AppLanguage.fr: return 'Vous n’avez pas encore de plan';
-      case AppLanguage.it: return 'Non hai ancora un piano';
-    }
-  }
-
-  String emptySubtitle(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Genera tu plan semanal personalizado basado en tus objetivos nutricionales.';
-      case AppLanguage.en: return 'Generate your personalized weekly plan based on your nutritional goals.';
-      case AppLanguage.fr: return 'Générez votre plan hebdomadaire personnalisé basé sur vos objectifs nutritionnels.';
-      case AppLanguage.it: return 'Genera il tuo piano settimanale personalizzato basato sui tuoi obiettivi nutrizionali.';
-    }
-  }
-
-  String generateButton(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Generar Plan Semanal';
-      case AppLanguage.en: return 'Generate Weekly Plan';
-      case AppLanguage.fr: return 'Générer le plan';
-      case AppLanguage.it: return 'Genera piano';
-    }
-  }
-
-  String shoppingList(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Lista de Compras';
-      case AppLanguage.en: return 'Shopping List';
-      case AppLanguage.fr: return 'Liste de courses';
-      case AppLanguage.it: return 'Lista della spesa';
-    }
-  }
-
-  String summary(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Resumen del Día';
-      case AppLanguage.en: return 'Daily Summary';
-      case AppLanguage.fr: return 'Résumé du jour';
-      case AppLanguage.it: return 'Riepilogo giornaliero';
-    }
-  }
-
-  String day(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Día';
-      case AppLanguage.en: return 'Day';
-      case AppLanguage.fr: return 'Jour';
-      case AppLanguage.it: return 'Giorno';
-    }
-  }
-
-  String calories(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Calorías';
-      case AppLanguage.en: return 'Calories';
-      case AppLanguage.fr: return 'Calories';
-      case AppLanguage.it: return 'Calorie';
-    }
-  }
-
-  String protein(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Proteína';
-      case AppLanguage.en: return 'Protein';
-      case AppLanguage.fr: return 'Protéine';
-      case AppLanguage.it: return 'Proteina';
-    }
-  }
+  String summary(AppLanguage lang) => 'Daily Summary';
+  String day(AppLanguage lang) => 'Day';
+  String calories(AppLanguage lang) => 'Calories';
+  String protein(AppLanguage lang) => 'Protein';
+  String dayLocked(AppLanguage lang) => 'Day Locked';
+  String dayLockedMsg(AppLanguage lang) => 'Complete the previous day first to unlock this one.';
+  String waitingPeriod(AppLanguage lang) => 'Waiting Period';
+  String waitingMsg(AppLanguage lang) => 'You can preview this day but cannot interact until the timer ends.';
+  String previewLabel(AppLanguage lang) => 'Preview';
+  String completedLabel(AppLanguage lang) => 'Completed';
+  String streakDays(AppLanguage lang, int count) => '$count Day Streak!';
+  String streakKeep(AppLanguage lang) => 'Stay consistent to keep your streak!';
+  String streakAmazing(AppLanguage lang) => 'Amazing consistency! Keep going!';
 }
 
-
 class _CartStrings {
-  String title(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Lista de Compras';
-      case AppLanguage.en: return 'Shopping List';
-      case AppLanguage.fr: return 'Liste de courses';
-      case AppLanguage.it: return 'Lista della spesa';
-    }
-  }
-
-  String catalog(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Catálogo';
-      case AppLanguage.en: return 'Catalog';
-      case AppLanguage.fr: return 'Catalogue';
-      case AppLanguage.it: return 'Catalogo';
-    }
-  }
-
-  String cart(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Mi Carrito';
-      case AppLanguage.en: return 'My Cart';
-      case AppLanguage.fr: return 'Mon panier';
-      case AppLanguage.it: return 'Il mio carrello';
-    }
-  }
-
-  String search(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Buscar alimento...';
-      case AppLanguage.en: return 'Search food...';
-      case AppLanguage.fr: return 'Rechercher un aliment...';
-      case AppLanguage.it: return 'Cerca alimento...';
-    }
-  }
-
-  String noResults(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'No se encontraron alimentos';
-      case AppLanguage.en: return 'No foods found';
-      case AppLanguage.fr: return 'Aucun aliment trouvé';
-      case AppLanguage.it: return 'Nessun alimento trovato';
-    }
-  }
-
-  String emptyCart(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Tu lista está vacía';
-      case AppLanguage.en: return 'Your list is empty';
-      case AppLanguage.fr: return 'Votre liste est vide';
-      case AppLanguage.it: return 'La tua lista è vuota';
-    }
-  }
-
-  String explore(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Explorar Catálogo';
-      case AppLanguage.en: return 'Explore Catalog';
-      case AppLanguage.fr: return 'Explorer le catalogue';
-      case AppLanguage.it: return 'Esplora catalogo';
-    }
-  }
-
-  String protein(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Proteína Acum.';
-      case AppLanguage.en: return 'Total Protein';
-      case AppLanguage.fr: return 'Protéine totale';
-      case AppLanguage.it: return 'Proteina totale';
-    }
-  }
-
-  String calories(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Calorías Totales';
-      case AppLanguage.en: return 'Total Calories';
-      case AppLanguage.fr: return 'Calories totales';
-      case AppLanguage.it: return 'Calorie totali';
-    }
-  }
+  String title(AppLanguage lang) => 'Shopping List';
+  String catalog(AppLanguage lang) => 'Catalog';
+  String cart(AppLanguage lang) => 'My Cart';
+  String search(AppLanguage lang) => 'Search food...';
+  String noResults(AppLanguage lang) => 'No foods found';
+  String emptyCart(AppLanguage lang) => 'Your list is empty';
+  String explore(AppLanguage lang) => 'Explore Catalog';
+  String protein(AppLanguage lang) => 'Total Protein';
+  String calories(AppLanguage lang) => 'Total Calories';
 }
 
 class _HydrationStrings {
-  String title(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Hidratación';
-      case AppLanguage.en: return 'Hydration';
-      case AppLanguage.fr: return 'Hydratation';
-      case AppLanguage.it: return 'Idratazione';
-    }
-  }
+  String title(AppLanguage lang) => 'Hydration';
+  String water(AppLanguage lang) => 'Water';
+  String other(AppLanguage lang) => 'Other';
+  String add(AppLanguage lang) => 'Add';
+  String goal(AppLanguage lang) => 'Goal';
+}
 
-  String water(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Agua';
-      case AppLanguage.en: return 'Water';
-      case AppLanguage.fr: return 'Eau';
-      case AppLanguage.it: return 'Acqua';
-    }
-  }
-
-  String other(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Otros';
-      case AppLanguage.en: return 'Other';
-      case AppLanguage.fr: return 'Autres';
-      case AppLanguage.it: return 'Altri';
-    }
-  }
-
-  String add(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Agregar';
-      case AppLanguage.en: return 'Add';
-      case AppLanguage.fr: return 'Ajouter';
-      case AppLanguage.it: return 'Aggiungi';
-    }
-  }
-
-  String goal(AppLanguage lang) {
-    switch (lang) {
-      case AppLanguage.es: return 'Meta';
-      case AppLanguage.en: return 'Goal';
-      case AppLanguage.fr: return 'But';
-      case AppLanguage.it: return 'Obiettivo';
-    }
-  }
+class _AssistantStrings {
+  String morning(AppLanguage lang) => '🌅 Good morning';
+  String lunch(AppLanguage lang) => '☀️ Lunch time';
+  String afternoon(AppLanguage lang) => '🌤️ Afternoon';
+  String night(AppLanguage lang) => '🌙 Night';
+  String statusExcellent(AppLanguage lang) => 'Excellent! Goal met 🏆';
+  String statusGood(AppLanguage lang) => 'Good progress, keep it up!';
+  String statusImprove(AppLanguage lang) => 'You can improve today 💪';
+  String statusStart(AppLanguage lang) => 'Start logging meals';
+  String chatTab(AppLanguage lang) => 'Chat';
+  String recipesTab(AppLanguage lang) => 'Recipes';
+  String myDayTab(AppLanguage lang) => 'My Day';
+  String tipsTab(AppLanguage lang) => 'Tips';
+  String assistantSubtitle(AppLanguage lang) => 'AI nutrition assistant';
+  String resetChat(AppLanguage lang) => 'Reset chat';
+  String chatResetMsg(AppLanguage lang) => '🔄 Chat reset. How can I help you?';
+  String tipsTitle(AppLanguage lang, int count) => 'We suggest $count tips for today';
+  String askNutriBot(AppLanguage lang) => 'Ask NutriBot';
+  String explainTipPrompt(AppLanguage lang, String title, String goal) => 'Explain more about: "$title" and how to apply it to my goal of $goal';
+  String ingredients(AppLanguage lang) => 'Ingredients:';
+  String instructions(AppLanguage lang) => 'Instructions:';
+  String objective(AppLanguage lang) => 'Objective';
+  String remaining(AppLanguage lang) => 'Remaining';
+  String preparation(AppLanguage lang) => '👨‍🍳 Preparation';
+  String dailyProgress(AppLanguage lang) => 'Daily Progress';
 }
 
   

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 // ============================================
 // HYDRATION STATE
@@ -96,9 +97,10 @@ class HydrationEntry {
 // NOTIFIER
 // ============================================
 class HydrationNotifier extends StateNotifier<HydrationState> {
-  static const _storageKey = 'hydration_data_v1';
+  final String _userId;
+  String get _storageKey => 'hydration_data_v1_$_userId';
 
-  HydrationNotifier() : super(const HydrationState()) {
+  HydrationNotifier(this._userId) : super(const HydrationState()) {
     _loadFromStorage();
   }
 
@@ -196,7 +198,8 @@ class HydrationNotifier extends StateNotifier<HydrationState> {
 // ============================================
 final hydrationProvider =
     StateNotifierProvider<HydrationNotifier, HydrationState>((ref) {
-  return HydrationNotifier();
+  final user = ref.watch(authProvider).user;
+  return HydrationNotifier(user?.id ?? 'guest');
 });
 
 /// Convenience: progress 0.0–1.0+

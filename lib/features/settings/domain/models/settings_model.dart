@@ -12,7 +12,7 @@ class AppSettings {
 
   AppSettings({
     this.themeMode = ThemeMode.system,
-    this.language = AppLanguage.es,
+    this.language = AppLanguage.en,
     this.weightUnit = AppWeightUnit.kg,
     this.notificationsEnabled = true,
   });

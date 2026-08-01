@@ -11,10 +11,17 @@ import 'insight_generation_service.dart';
 import 'nutrition_calculation_service.dart';
 import 'nutrition_repository.dart';
 import 'progress_analysis_service.dart';
+import 'package:nutri_app/features/auth/presentation/providers/auth_provider.dart';
 
 // ========== REPOSITORIO ==========
+// ========== REPOSITORIO ==========
 final nutritionRepositoryProvider = Provider<NutritionRepository>((ref) {
-  return NutritionRepository();
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  final repo = NutritionRepository();
+  if (userId != null) {
+     repo.init(userId);
+  }
+  return repo;
 });
 
 // ========== SERVICIOS ==========
@@ -37,24 +44,37 @@ final progressAnalysisServiceProvider =
 final nutritionGoalsProvider =
     StateNotifierProvider<NutritionGoalsNotifier, AsyncValue<NutritionGoals?>>(
   (ref) {
-    return NutritionGoalsNotifier(ref.watch(nutritionRepositoryProvider));
+    final userId = ref.watch(authProvider.select((s) => s.user?.id));
+    if (userId == null) {
+       // Si no hay usuario, devolvemos un Notifier "mudo" o vacío para evitar errores
+       return NutritionGoalsNotifier(ref.watch(nutritionRepositoryProvider), '');
+    }
+    return NutritionGoalsNotifier(
+      ref.watch(nutritionRepositoryProvider),
+      userId,
+    );
   },
 );
 
 class NutritionGoalsNotifier extends StateNotifier<AsyncValue<NutritionGoals?>> {
   final NutritionRepository _repository;
+  final String _userId;
 
-  NutritionGoalsNotifier(this._repository)
+  NutritionGoalsNotifier(this._repository, this._userId)
       : super(const AsyncValue.loading()) {
-    _loadGoals();
+    if (_userId.isNotEmpty) {
+      _loadGoals();
+    }
   }
 
   Future<void> _loadGoals() async {
     try {
-      await _repository.init();
+      // El repositorio ya debería estar inicializado por el provider
       final goals = await _repository.getNutritionGoals();
+      if (!mounted) return;
       state = AsyncValue.data(goals);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }
@@ -63,8 +83,10 @@ class NutritionGoalsNotifier extends StateNotifier<AsyncValue<NutritionGoals?>> 
     state = const AsyncValue.loading();
     try {
       await _repository.saveNutritionGoals(goals);
+      if (!mounted) return;
       state = AsyncValue.data(goals);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }
@@ -84,34 +106,50 @@ final dailyNutritionProvider =
   (ref) {
     final repository = ref.watch(nutritionRepositoryProvider);
     final currentDate = ref.watch(currentDateProvider);
+    final userId = ref.watch(authProvider.select((s) => s.user?.id));
+
+    if (userId == null) {
+      return DailyNutritionNotifier(
+        repository: repository,
+        initialDate: currentDate,
+        userId: '',
+      );
+    }
 
     return DailyNutritionNotifier(
       repository: repository,
       initialDate: currentDate,
+      userId: userId,
     );
   },
 );
 
 class DailyNutritionNotifier extends StateNotifier<AsyncValue<DailyNutritionData>> {
   final NutritionRepository _repository;
+  final String _userId;
   late DateTime _currentDate;
 
   DailyNutritionNotifier({
     required NutritionRepository repository,
     required DateTime initialDate,
+    required String userId,
   })  : _repository = repository,
         _currentDate = initialDate,
+        _userId = userId,
         super(const AsyncValue.loading()) {
-    _loadDailyData();
+    if (_userId.isNotEmpty) {
+      _loadDailyData();
+    }
   }
 
   Future<void> _loadDailyData() async {
     try {
-      await _repository.init();
       final data = await _repository.getDailyNutritionData(_currentDate);
       final dailyData = data ?? DailyNutritionData(date: _currentDate);
+      if (!mounted) return;
       state = AsyncValue.data(dailyData);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }
@@ -133,8 +171,10 @@ class DailyNutritionNotifier extends StateNotifier<AsyncValue<DailyNutritionData
 
       final updated = currentState.value!.addFoodConsumption(consumption);
       await _repository.saveDailyNutritionData(updated);
+      if (!mounted) return;
       state = AsyncValue.data(updated);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }
@@ -146,8 +186,10 @@ class DailyNutritionNotifier extends StateNotifier<AsyncValue<DailyNutritionData
     try {
       final updated = currentState.value!.removeFoodConsumption(consumptionId);
       await _repository.saveDailyNutritionData(updated);
+      if (!mounted) return;
       state = AsyncValue.data(updated);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }
@@ -159,8 +201,10 @@ class DailyNutritionNotifier extends StateNotifier<AsyncValue<DailyNutritionData
     try {
       final updated = currentState.value!.updateWaterGlasses(glasses);
       await _repository.saveDailyNutritionData(updated);
+      if (!mounted) return;
       state = AsyncValue.data(updated);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }
@@ -176,24 +220,38 @@ class DailyNutritionNotifier extends StateNotifier<AsyncValue<DailyNutritionData
 final historicalProgressProvider =
     StateNotifierProvider<HistoricalProgressNotifier, AsyncValue<NutritionHistoryData>>(
   (ref) {
-    return HistoricalProgressNotifier(ref.watch(nutritionRepositoryProvider));
+    final userId = ref.watch(authProvider.select((s) => s.user?.id));
+    if (userId == null) {
+      return HistoricalProgressNotifier(
+        ref.watch(nutritionRepositoryProvider),
+        '',
+      );
+    }
+    return HistoricalProgressNotifier(
+      ref.watch(nutritionRepositoryProvider),
+      userId,
+    );
   },
 );
 
 class HistoricalProgressNotifier extends StateNotifier<AsyncValue<NutritionHistoryData>> {
   final NutritionRepository _repository;
+  final String _userId;
 
-  HistoricalProgressNotifier(this._repository)
+  HistoricalProgressNotifier(this._repository, this._userId)
       : super(const AsyncValue.loading()) {
-    _loadHistory();
+    if (_userId.isNotEmpty) {
+      _loadHistory();
+    }
   }
 
   Future<void> _loadHistory() async {
     try {
-      await _repository.init();
       final history = await _repository.getHistoricalProgress();
+      if (!mounted) return;
       state = AsyncValue.data(history);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }
@@ -289,43 +347,43 @@ final sampleFoodItemsProvider = Provider<List<FoodItem>>((ref) {
   return [
     FoodItem(
       id: '1',
-      name: 'Pollo a la parrilla',
+      name: 'Grilled Chicken',
       calories: 165,
       protein: 31,
       carbs: 0,
       fat: 3.6,
-      category: 'Proteína',
-      imageUrl: 'https://via.placeholder.com/150?text=Pollo',
+      category: 'Proteins',
+      imageUrl: 'https://via.placeholder.com/150?text=Chicken',
     ),
     FoodItem(
       id: '2',
-      name: 'Arroz blanco',
+      name: 'White Rice',
       calories: 130,
       protein: 2.7,
       carbs: 28,
       fat: 0.3,
-      category: 'Carbohidratos',
-      imageUrl: 'https://via.placeholder.com/150?text=Arroz',
+      category: 'Grains',
+      imageUrl: 'https://via.placeholder.com/150?text=Rice',
     ),
     FoodItem(
       id: '3',
-      name: 'Brócoli',
+      name: 'Broccoli',
       calories: 34,
       protein: 2.8,
       carbs: 7,
       fat: 0.4,
-      category: 'Vegetales',
-      imageUrl: 'https://via.placeholder.com/150?text=Brocoli',
+      category: 'Vegetables',
+      imageUrl: 'https://via.placeholder.com/150?text=Broccoli',
     ),
     FoodItem(
       id: '4',
-      name: 'Manzana',
+      name: 'Apple',
       calories: 52,
       protein: 0.3,
       carbs: 14,
       fat: 0.2,
-      category: 'Frutas',
-      imageUrl: 'https://via.placeholder.com/150?text=Manzana',
+      category: 'Fruits',
+      imageUrl: 'https://via.placeholder.com/150?text=Apple',
     ),
     FoodItem(
       id: '5',

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:hive/hive.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../models/daily_nutrition_data.dart';
 import '../../models/food_consumption.dart';
@@ -15,20 +17,43 @@ class NutritionRepository {
   late Box<Map> _goalsBox;
   late Box<Map> _historyBox;
   late Box<Map> _dailyDataBox;
-
   bool _isInitialized = false;
+  bool get isInitialized => _isInitialized;
+  String? _currentUserId;
+  Completer<void>? _initCompleter;
 
-  /// Inicializa los boxes de Hive
-  Future<void> init() async {
-    if (_isInitialized) return;
+  /// Inicializa los boxes de Hive con un ID de usuario para aislamiento de datos.
+  /// Se DEBE llamar antes de cualquier operación.
+  Future<void> init(String userId) async {
+    if (userId == 'guest' || userId.isEmpty) {
+       debugPrint('WPN_WARNING: Attempted to initialize NutritionRepository with guest/empty ID. Skipping box opening.');
+       return;
+    }
+
+    if (_isInitialized && _currentUserId == userId) return;
+    
+    // Si ya hay una inicialización en curso para este usuario, esperamos a esa
+    if (_initCompleter != null && _currentUserId == userId) {
+      return _initCompleter!.future;
+    }
+
+    _initCompleter = Completer<void>();
+    _isInitialized = false;
 
     try {
-      _goalsBox = await Hive.openBox<Map>(_boxNameGoals);
-      _historyBox = await Hive.openBox<Map>(_boxNameHistory);
-      _dailyDataBox = await Hive.openBox<Map>(_boxNameDailyData);
+      _currentUserId = userId;
+      debugPrint('WPN_DEBUG: Opening Hive boxes for user $userId');
+      
+      // Abrimos los boxes. Hive maneja automáticamente si ya están abiertos.
+      _goalsBox = await Hive.openBox<Map>('${_boxNameGoals}_$userId');
+      _historyBox = await Hive.openBox<Map>('${_boxNameHistory}_$userId');
+      _dailyDataBox = await Hive.openBox<Map>('${_boxNameDailyData}_$userId');
+      
       _isInitialized = true;
+      _initCompleter?.complete();
     } catch (e) {
-      print('Error initializing Hive boxes: $e');
+      debugPrint('WPN_ERROR: Error initializing Hive boxes for user $userId: $e');
+      _initCompleter?.completeError(e);
       rethrow;
     }
   }
@@ -37,7 +62,7 @@ class NutritionRepository {
   Future<void> saveNutritionGoals(NutritionGoals goals) async {
     await _ensureInitialized();
     final data = {
-      'dailyCalories':goals.dailyCalories,
+      'dailyCalories': goals.dailyCalories,
       'proteinGrams': goals.proteinGrams,
       'carbsGrams': goals.carbsGrams,
       'fatGrams': goals.fatGrams,
@@ -151,13 +176,18 @@ class NutritionRepository {
     await _ensureInitialized();
     await _goalsBox.clear();
     await _dailyDataBox.clear();
+    await _historyBox.clear();
   }
 
   // ========== MÉTODOS PRIVADOS ==========
 
   Future<void> _ensureInitialized() async {
-    if (!_isInitialized) {
-      await init();
+    if (_initCompleter != null) {
+      await _initCompleter!.future;
+    }
+    
+    if (!_isInitialized || _currentUserId == null || _currentUserId == 'guest') {
+      throw Exception('NutritionRepository NOT initialized for a valid user. Call init(userId) first.');
     }
   }
 

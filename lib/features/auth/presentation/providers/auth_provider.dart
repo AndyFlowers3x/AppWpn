@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../shared/models/user_profile.dart';
+import '../../../../shared/models/nutrition_goals.dart';
 import '../../../../shared/providers/auth_service_provider.dart';
 import '../../../../shared/services/user_database_service.dart';
 import '../../../../shared/services/local_storage_service.dart';
+import '../../../../shared/services/nutrition/nutrition_providers.dart';
 
 // ============================================
 // STATE
@@ -46,7 +48,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final UserDatabaseService _userDb = UserDatabaseService();
 
   AuthNotifier(this.ref) : super(AuthState()) {
-    _init();
+    Future.microtask(() => _init());
   }
 
   void _init() {
@@ -71,20 +73,24 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   /// Lógica central: detecta nuevo vs existente y configura estado
-  Future<void> _handleAuthenticatedUser(User sbUser) async {
+   Future<void> _handleAuthenticatedUser(User sbUser) async {
+    state = state.copyWith(isLoading: true);
     // Construir perfil base desde los metadatos de Google
     final baseProfile = UserProfile(
       id: sbUser.id,
       email: sbUser.email ?? '',
       name: sbUser.userMetadata?['full_name'] ??
           sbUser.userMetadata?['name'] ??
-          'Usuario',
+          'User',
       photoPath: sbUser.userMetadata?['avatar_url'],
     );
 
-    // 1. Verificar si es usuario nuevo via Supabase DB
-    final isNew = await _userDb.isNewUser(sbUser.id);
-    debugPrint('WPN_DEBUG: isNewUser check for ${sbUser.id}: $isNew');
+    // 1. Verificar si es usuario nuevo via Supabase DB y Caché Local
+    final localProfile = await ref.read(localStorageProvider(sbUser.id)).getUserProfile();
+    final isNewDb = await _userDb.isNewUser(sbUser.id);
+    final isNew = isNewDb && (localProfile == null);
+    
+    debugPrint('WPN_DEBUG: isNewUser check for ${sbUser.id}: DB=$isNewDb, Local=${localProfile == null}, Result=$isNew');
 
     if (!isNew) {
       debugPrint('WPN_DEBUG: Existing user detected. Loading profile...');
@@ -103,7 +109,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
             name: sbUser.userMetadata?['full_name'] ??
                 sbUser.userMetadata?['name'] ??
                 dbData['name'] as String? ??
-                'Usuario',
+                'User',
             photoPath: sbUser.userMetadata?['avatar_url'] ??
                 dbData['avatar_url'] as String?,
             age: (dbData['age'] as num?)?.toInt() ?? 0,
@@ -111,20 +117,19 @@ class AuthNotifier extends StateNotifier<AuthState> {
             weight: (dbData['weight'] as num?)?.toDouble() ?? 0.0,
             height: (dbData['height'] as num?)?.toDouble() ?? 0.0,
             activityLevel:
-                dbData['activity_level'] as String? ?? 'Medio',
-            goal: dbData['goal'] as String? ?? 'Mantenimiento',
+                dbData['activity_level'] as String? ?? 'Medium',
+            goal: dbData['goal'] as String? ?? 'Maintenance',
             dietaryPreferences: _parsePref(dbData['dietary_preferences']),
           );
-          // Sync local cache with fresh DB data
           debugPrint('WPN_DEBUG: Syncing to local storage...');
-          await ref.read(localStorageProvider).saveUserProfile(savedProfile);
+          await ref.read(localStorageProvider(sbUser.id)).saveUserProfile(savedProfile);
           debugPrint('WPN_DEBUG: Local storage sync complete.');
         }
       } catch (e) {
-        debugPrint('WPN_DEBUG: Error loading from Supabase: \$e');
+        debugPrint('WPN_DEBUG: Error loading from Supabase: $e');
         // Supabase unavailable → fall back to local cache
         debugPrint('WPN_DEBUG: Falling back to local cache...');
-        savedProfile = await ref.read(localStorageProvider).getUserProfile();
+        savedProfile = await ref.read(localStorageProvider(sbUser.id)).getUserProfile();
       }
       debugPrint('WPN_DEBUG: Setting AuthState to authenticated...');
 
@@ -170,9 +175,25 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await _userDb.saveUserProfile(updatedProfile);
 
       // 2. Guardar en local (caché offline)
-      await ref.read(localStorageProvider).saveUserProfile(updatedProfile);
+      await ref.read(localStorageProvider(updatedProfile.id)).saveUserProfile(updatedProfile);
 
-      // 3. Actualizar estado → ya no mostrar cuestionario
+      // 3. Update Nutrition Goals so it reflects instantly in the app
+      final targetCals = _userDb.calculateTargetCalories(updatedProfile);
+      final calcService = ref.read(nutritionCalculationServiceProvider);
+      final macros = calcService.getMacroDistribution(updatedProfile.goal);
+      final grams = calcService.calculateMacrosInGrams(targetCals, macros);
+      
+      final newGoals = NutritionGoals(
+        dailyCalories: targetCals,
+        proteinGrams: grams['protein']!,
+        carbsGrams: grams['carbs']!,
+        fatGrams: grams['fat']!,
+        targetMealsPerDay: 4,
+        waterGlassesPerDay: 8,
+      );
+      await ref.read(nutritionGoalsProvider.notifier).setGoals(newGoals);
+
+      // 4. Actualizar estado → ya no mostrar cuestionario
       state = state.copyWith(
         user: updatedProfile,
         hasCompletedQuestionnaire: true,
@@ -180,7 +201,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     } catch (e) {
       debugPrint('WPN_DEBUG: Error saving questionnaire: $e');
       // Si falla Supabase, al menos guardar localmente
-      await ref.read(localStorageProvider).saveUserProfile(updatedProfile);
+      await ref.read(localStorageProvider(updatedProfile.id)).saveUserProfile(updatedProfile);
       state = state.copyWith(
         user: updatedProfile,
         hasCompletedQuestionnaire: true,
@@ -190,7 +211,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> signOut() async {
     await ref.read(authServiceProvider).signOut();
-    await ref.read(localStorageProvider).clearAll();
     state = AuthState();
   }
 
@@ -198,11 +218,23 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = state.copyWith(isLoading: true);
     try {
       final authService = ref.read(authServiceProvider);
-      // Supabase has Admin API or standard RPC delete
-      // To properly delete Supabase user we might do an RPC or just delete data.
-      // Easiest is userDb side or auth service:
+      final userId = state.user?.id ?? 'guest';
+
+      // 1. Delete from Supabase (profiles, users, settings tables)
+      await _userDb.deleteAccount(userId);
+
+      // 2. Clear Nutrition Repository (Hive boxes: goals, dailyData, history)
+      final repo = ref.read(nutritionRepositoryProvider);
+      if (repo.isInitialized) {
+        await repo.clearAll();
+      }
+
+      // 3. Clear SharedPreferences (Profile, Weekly Summary, Streak)
+      await ref.read(localStorageProvider(userId)).clearAll();
+
+      // 4. Final Sign out (Google/Supabase)
       await authService.deleteAccount();
-      await ref.read(localStorageProvider).clearAll();
+
       state = AuthState();
     } catch (e) {
       state = state.copyWith(isLoading: false);

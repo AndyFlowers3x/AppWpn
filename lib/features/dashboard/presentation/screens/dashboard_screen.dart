@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nutri_app/core/constants/app_constants.dart';
@@ -11,74 +12,47 @@ import 'package:nutri_app/shared/widgets/animations/fade_in_widget.dart';
 import 'package:nutri_app/features/meals/presentation/providers/meals_provider.dart';
 import 'package:nutri_app/features/hydration/presentation/providers/hydration_provider.dart';
 import 'dart:io';
-import 'package:flutter/foundation.dart';
+import 'package:nutri_app/core/utils/nutrition_logic.dart';
+import 'package:nutri_app/features/progress/presentation/providers/weekly_summary_provider.dart';
 
-// --- Helper Functions for Calculations ---
-class NutritionCalculator {
-  static double getBMR(UserProfile profile) {
-    // Mifflin-St Jeor (US Imperial System):
-    // RMR = 4.54 * weight(lb) + 15.88 * height(inches) - 4.92 * age + 5
-    // profile.height is already stored as total inches
-    return (4.54 * profile.weight) + (15.88 * profile.height) - (4.92 * profile.age) + 5;
-  }
-
-  static double getTDEE(UserProfile profile) {
-    final bmr = getBMR(profile);
-    final act = profile.activityLevel.toLowerCase();
-    
-    double multiplier = 1.2; 
-    if (act.contains('medio') || act.contains('moderado')) multiplier = 1.55;
-    if (act.contains('alto') || act.contains('activo')) multiplier = 1.725;
-    return bmr * multiplier;
-  }
-
-  static int getDailyCalories(UserProfile profile) {
-    double tdee = getTDEE(profile);
-    final goal = profile.goal.toLowerCase();
-    
-    double adjustment = 0;
-    if (goal.contains('perder') || goal.contains('pérdida')) adjustment = -500;
-    if (goal.contains('ganar') || goal.contains('aumento')) adjustment = 350;
-    
-    return (tdee + adjustment).round().clamp(1200, 4500);
-  }
-
-  static double getProteinGrams(UserProfile profile) {
-    return profile.weight * 0.8; // Simplificado para lb
-  }
-
-  static double getFatGrams(UserProfile profile) {
-    final cals = getDailyCalories(profile);
-    return (cals * 0.25) / 9.0;
-  }
-
-  static double getCarbsGrams(UserProfile profile) {
-    final cals = getDailyCalories(profile);
-    final p = getProteinGrams(profile) * 4;
-    final f = getFatGrams(profile) * 9;
-    return (cals - p - f) / 4.0;
-  }
-
-  static double getIMC(UserProfile profile) {
-    if (profile.height == 0) return 0;
-    // Peso en lb, altura en total inches.
-    // IMC = 703 * (peso_lb / altura_pulgadas^2)
-    return 703 * (profile.weight / (profile.height * profile.height));
-  }
-
-  static String getIMCClassification(double imc) {
-    if (imc < 18.5) return 'Bajo peso';
-    if (imc < 25) return 'Normal';
-    if (imc < 30) return 'Sobrepeso';
-    return 'Obesidad';
-  }
-}
-
-class DashboardScreen extends ConsumerWidget {
+class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({Key? key}) : super(key: key);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkDailyReset();
+    });
+  }
+
+  Future<void> _checkDailyReset() async {
+    final failedTargets = await ref.read(dailyResetProvider).checkAndResetDaily();
+    if (failedTargets && mounted) {
+      final lang = ref.read(settingsProvider).language;
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(AppStrings.goals.title(lang)),
+          content: Text("Daily targets were not met yesterday. All progress has been reset to start fresh! Keep trying!"),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text("OK"),
+            )
+          ],
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final lang = settings.language;
     final authState = ref.watch(authProvider);
@@ -86,7 +60,7 @@ class DashboardScreen extends ConsumerWidget {
 
     final computed = ref.watch(computedProvider);
     final targets = ref.watch(dailyTargetsProvider);
-    final streak = ref.watch(streakProvider);
+    final streak = ref.watch(validStreakProvider);
 
     if (user == null) {
       return const Scaffold(
@@ -110,7 +84,7 @@ class DashboardScreen extends ConsumerWidget {
                 crossAxisCount: 2,
                 mainAxisSpacing: 16,
                 crossAxisSpacing: 16,
-                childAspectRatio: 0.9,
+                childAspectRatio: 0.85,
                 children: [
                   FadeInWidget(
                     delay: const Duration(milliseconds: 100),
@@ -162,7 +136,9 @@ class DashboardScreen extends ConsumerWidget {
             radius: 26,
             backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
             backgroundImage: user.photoPath != null 
-              ? (kIsWeb ? NetworkImage(user.photoPath!) : FileImage(File(user.photoPath!)) as ImageProvider)
+              ? (user.photoPath!.startsWith('http') || kIsWeb 
+                ? NetworkImage(user.photoPath!) 
+                : FileImage(File(user.photoPath!)) as ImageProvider)
               : null,
             child: user.photoPath == null ? Text(user.name.isNotEmpty ? user.name[0] : 'U') : null,
           ),
@@ -182,15 +158,17 @@ class DashboardScreen extends ConsumerWidget {
   }
 
   Widget _buildBaseCard(BuildContext context, {required Widget child}) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(24),
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: isDark ? Colors.black.withOpacity(0.3) : Colors.black.withOpacity(0.06),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -215,8 +193,9 @@ class DashboardScreen extends ConsumerWidget {
     
     return _buildBaseCard(
       context,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 20),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        physics: const BouncingScrollPhysics(),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -224,12 +203,12 @@ class DashboardScreen extends ConsumerWidget {
               alignment: Alignment.center,
               children: [
                 SizedBox(
-                  height: 84, 
-                  width: 84, 
+                  height: 100, 
+                  width: 100, 
                   child: CircularProgressIndicator(
                     value: progress, 
-                    strokeWidth: 9, 
-                    backgroundColor: progressColor.withOpacity(0.08), 
+                    strokeWidth: 10, 
+                    backgroundColor: progressColor.withOpacity(0.12), 
                     valueColor: AlwaysStoppedAnimation(progressColor), 
                     strokeCap: StrokeCap.round
                   )
@@ -237,16 +216,23 @@ class DashboardScreen extends ConsumerWidget {
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('$percent%', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900, fontSize: 18)),
-                    Text(lang == AppLanguage.es ? 'LOGRADO' : 'GOAL', style: TextStyle(fontSize: 8, letterSpacing: 1, color: theme.colorScheme.onSurface.withOpacity(0.4), fontWeight: FontWeight.bold)),
+                    Text('$percent%', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900, fontSize: 20)),
+                    Text(
+                      AppStrings.dash.goalAchievement(lang), 
+                      style: TextStyle(fontSize: 8, letterSpacing: 1, color: theme.colorScheme.onSurface.withOpacity(0.4), fontWeight: FontWeight.bold)
+                    ),
                   ],
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            Text(AppStrings.dash.dailyProgress(lang), style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.onSurface.withOpacity(0.7))),
+            const SizedBox(height: 12),
+            Text(AppStrings.dash.dailyProgress(lang), 
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.onSurface.withOpacity(0.7))),
             const SizedBox(height: 2),
-            Text(AppStrings.dash.lifeResult(lang), style: theme.textTheme.bodySmall?.copyWith(fontSize: 11, fontWeight: FontWeight.w500, color: theme.colorScheme.onSurface.withOpacity(0.5))),
+            Text(AppStrings.dash.lifeResult(lang), 
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(fontSize: 10, fontWeight: FontWeight.w500, color: theme.colorScheme.onSurface.withOpacity(0.5))),
           ],
         ),
       ),
@@ -259,20 +245,24 @@ class DashboardScreen extends ConsumerWidget {
     
     return _buildBaseCard(
       context,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(height: 60, width: 60, child: CircularProgressIndicator(value: progress, strokeWidth: 8, backgroundColor: theme.colorScheme.surface, valueColor: const AlwaysStoppedAnimation(Colors.blueAccent), strokeCap: StrokeCap.round)),
-              const Icon(Icons.fitness_center_rounded, color: Colors.blueAccent, size: 20),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(AppStrings.dash.protein(lang), style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
-          Text('${current.round()} / ${target.round()}g', style: theme.textTheme.bodySmall),
-        ],
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
+        physics: const BouncingScrollPhysics(),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox(height: 56, width: 56, child: CircularProgressIndicator(value: progress, strokeWidth: 8, backgroundColor: theme.colorScheme.surface, valueColor: const AlwaysStoppedAnimation(Colors.blueAccent), strokeCap: StrokeCap.round)),
+                const Icon(Icons.fitness_center_rounded, color: Colors.blueAccent, size: 20),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(AppStrings.dash.protein(lang), textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
+            Text('${current.round()} / ${target.round()}g', textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(fontSize: 11)),
+          ],
+        ),
       ),
     );
   }
@@ -287,24 +277,27 @@ class DashboardScreen extends ConsumerWidget {
       context,
       child: Stack(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.local_drink_rounded, color: Colors.lightBlue, size: 28),
-                const SizedBox(height: 8),
-                Text(AppStrings.hydration.title(lang), style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
-                Text('${hydration.glassCount} ${lang == AppLanguage.es ? 'vasos' : 'glasses'}', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                Text('${hydration.currentMl.round()} / ${hydration.targetMl.round()} ml', style: theme.textTheme.bodySmall?.copyWith(fontSize: 10, color: theme.colorScheme.onSurface.withOpacity(0.5))),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: LinearProgressIndicator(value: progress, backgroundColor: theme.colorScheme.surface, valueColor: const AlwaysStoppedAnimation(Colors.lightBlue), minHeight: 6),
-                ),
-                const SizedBox(height: 4),
-                Text('$percent%', style: theme.textTheme.bodySmall?.copyWith(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.lightBlue)),
-              ],
+          Positioned.fill(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.local_drink_rounded, color: Colors.lightBlue, size: 24),
+                  const SizedBox(height: 6),
+                  Text(AppStrings.hydration.title(lang), textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold, fontSize: 11)),
+                  Text(AppStrings.dash.glasses(lang, hydration.glassCount), textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
+                  Text('${hydration.currentMl.round()} / ${hydration.targetMl.round()} ml', textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(fontSize: 9, color: theme.colorScheme.onSurface.withOpacity(0.5))),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: LinearProgressIndicator(value: progress, backgroundColor: theme.colorScheme.surface, valueColor: const AlwaysStoppedAnimation(Colors.lightBlue), minHeight: 6),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('$percent%', textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.lightBlue)),
+                ],
+              ),
             ),
           ),
           Positioned(
@@ -319,18 +312,37 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildStreakCard(BuildContext context, int streak, AppLanguage lang) {
+  Widget _buildStreakCard(BuildContext context, StreakData streak, AppLanguage lang) {
     final theme = Theme.of(context);
+    final isActive = streak.count > 0;
+    
+    Color iconColor;
+    if (streak.count == 0) {
+      iconColor = Colors.grey.withOpacity(0.5);
+    } else if (streak.missedDays >= 5) {
+      iconColor = Colors.grey;
+    } else if (streak.missedDays >= 2) {
+      iconColor = Colors.amber; // Amarillo
+    } else {
+      iconColor = Colors.orange;
+    }
+
     return _buildBaseCard(
       context,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.whatshot_rounded, color: Colors.orange, size: 32),
-          const SizedBox(height: 8),
-          Text(AppStrings.dash.streak(lang), style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
-          Text('$streak ${AppStrings.dash.days(lang)}', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-        ],
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 24),
+        physics: const BouncingScrollPhysics(),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            isActive && streak.missedDays < 2
+              ? _PulseIcon(icon: Icons.whatshot_rounded, color: iconColor, size: 32)
+              : Icon(Icons.whatshot_rounded, color: iconColor, size: 28),
+            const SizedBox(height: 8),
+            Text(AppStrings.dash.streak(lang), textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
+            Text('${streak.count} ${AppStrings.dash.days(lang)}', textAlign: TextAlign.center, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+          ],
+        ),
       ),
     );
   }
@@ -351,7 +363,7 @@ class DashboardScreen extends ConsumerWidget {
                 _buildActionItem(context, Icons.add_rounded, AppStrings.dash.register(lang), theme.colorScheme.primary, AppConstants.routeMeals),
                 _buildActionItem(context, Icons.calendar_today_rounded, AppStrings.dash.plan(lang), Colors.blue, AppConstants.routeMealPlan),
                 _buildActionItem(context, Icons.search_rounded, AppStrings.dash.search(lang), Colors.teal, AppConstants.routeFoodSearch),
-                _buildActionItem(context, Icons.smart_toy_rounded, 'AI', Colors.pink, AppConstants.routeAssistant),
+                _buildActionItem(context, Icons.smart_toy_rounded, AppStrings.dash.assistant(lang), Colors.pink, AppConstants.routeAssistant),
               ],
             ),
           )
@@ -384,7 +396,7 @@ class DashboardScreen extends ConsumerWidget {
 
   Widget _buildNutritionalProfile(BuildContext context, UserProfile user, AppLanguage lang) {
     final theme = Theme.of(context);
-    final imc = NutritionCalculator.getIMC(user);
+    final imc = NutritionLogic.getIMC(user);
     
     return Padding(
       padding: const EdgeInsets.all(16.0),
@@ -394,16 +406,21 @@ class DashboardScreen extends ConsumerWidget {
           padding: const EdgeInsets.all(20.0),
           child: Column(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _statItem(context, '${user.weight.toStringAsFixed(1)} lb', AppStrings.profile.weight(lang)),
-                  _statItem(context, imc.toStringAsFixed(1), 'IMC'),
-                  _statItem(context, user.heightDisplay, AppStrings.profile.height(lang)),
-                ],
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _statItem(context, '${user.weight.toStringAsFixed(1)} lb', AppStrings.profile.weight(lang)),
+                    const SizedBox(width: 24),
+                    _statItem(context, imc.toStringAsFixed(1), 'IMC'),
+                    const SizedBox(width: 24),
+                    _statItem(context, user.heightDisplay, AppStrings.profile.height(lang)),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
-              Text(NutritionCalculator.getIMCClassification(imc), style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.bold)),
+               Text(NutritionLogic.getIMCClassification(imc, lang), style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.bold)),
             ],
           ),
         ),
@@ -466,6 +483,43 @@ class DashboardScreen extends ConsumerWidget {
           child: LinearProgressIndicator(value: progress, backgroundColor: Theme.of(context).colorScheme.surface, valueColor: AlwaysStoppedAnimation(color), minHeight: 8),
         ),
       ],
+    );
+  }
+}
+
+class _PulseIcon extends StatefulWidget {
+  final IconData icon;
+  final Color color;
+  final double size;
+
+  const _PulseIcon({required this.icon, required this.color, required this.size});
+
+  @override
+  State<_PulseIcon> createState() => _PulseIconState();
+}
+
+class _PulseIconState extends State<_PulseIcon> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 800))..repeat(reverse: true);
+    _animation = Tween<double>(begin: 1.0, end: 1.2).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScaleTransition(
+      scale: _animation,
+      child: Icon(widget.icon, color: widget.color, size: widget.size),
     );
   }
 }

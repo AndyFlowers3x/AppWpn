@@ -11,6 +11,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:nutri_app/shared/services/nutrition/nutrition_repository.dart';
+import 'package:nutri_app/core/services/notification_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,10 +27,11 @@ void main() async {
     await Supabase.initialize(url: supabaseUrl, anonKey: supabaseKey);
   }
 
-  // 3️⃣ Inicializar Hive y Repositorio
+  // 3️⃣ Inicializar Hive
   await Hive.initFlutter();
-  final repository = NutritionRepository();
-  await repository.init();
+
+  // 4️⃣ Initialize Push Notifications
+  await AppNotificationService.initialize();
 
   runApp(const ProviderScope(child: WPNApp()));
 }

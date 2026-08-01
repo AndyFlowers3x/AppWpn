@@ -39,10 +39,6 @@ class AuthService {
   }
 
   Future<void> deleteAccount() async {
-    try {
-      // Attempt to delete user via an rpc if it exists, or just sign out. To completely delete the user requires backend config but we simulate the frontend part.
-      await _supabase.rpc('delete_user');
-    } catch (_) {}
     await signOut();
   }
 
